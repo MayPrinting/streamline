@@ -3,39 +3,38 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Datenfluss-Werkstatt</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ctext y='13' font-size='13'%3E%F0%9F%94%80%3C/text%3E%3C/svg%3E">
+  <title>Streamline</title>
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" integrity="sha384-nRgPTkuX86pH8yjPJUAFuASXQSSl2/bBUiNV47vSYpKFxHJhbcrGnmlYpYJMeD7a" crossorigin="anonymous" referrerpolicy="no-referrer">
   <link rel="stylesheet" href="css/style.css">
   <meta name="google-site-verification" content="x-gxMG4cfRdZnfyjGU3JPQt7MR2m_qd8_8u28DpOc10" />
-  <meta name="description" content="Datenfluss Werkstatt • Graphische Darstellung von Funktionen aus Tabellenkalkulationsprogrammen">
+  <meta name="description" content="Streamline • Graphische Darstellung von Funktionen aus Tabellenkalkulationsprogrammen">
 </head>
 <body>
   <header class="bar">
-    <span class="logo">⇢</span>
-    <b class="brand">Datenfluss-Werkstatt</b>
+    <img class="logo" src="img/logo.png" alt="">
+    <b class="brand">Streamline</b>
     <input id="name" class="pname" placeholder="Mein Datenfluss" value="" aria-label="Projektname">
-    <details id="projects" class="menu">
-      <summary aria-label="Andere Projekte öffnen">Projekte</summary>
-      <div class="menu-list"></div>
-    </details>
-    <button id="bNew">Neu</button>
-    <button id="bSave">Speichern</button>
-    <button id="bPdf" title="Aktuelles Diagramm als PDF exportieren">PDF</button>
+    <button id="bProjects" type="button"><i class="fa-solid fa-folder-open fa-icon" aria-hidden="true"></i>Projekte</button>
+    <button id="bNew"><i class="fa-solid fa-file-circle-plus fa-icon" aria-hidden="true"></i>Neu</button>
+    <button id="bSave"><i class="fa-solid fa-floppy-disk fa-icon" aria-hidden="true"></i>Speichern</button>
+    <button id="bPdf" title="Aktuelles Diagramm als PDF exportieren"><i class="fa-solid fa-file-pdf fa-icon" aria-hidden="true"></i>PDF</button>
     <details id="examples" class="menu select-menu">
-      <summary aria-label="Beispiele auswählen"><span class="menu-label">Beispiele…</span></summary>
+      <summary aria-label="Beispiele auswählen"><i class="fa-solid fa-book-open fa-icon" aria-hidden="true"></i><span class="menu-label">Beispiele…</span></summary>
       <div class="menu-list"></div>
     </details>
     <details class="menu import-menu">
-      <summary>Importieren</summary>
+      <summary><i class="fa-solid fa-file-import fa-icon" aria-hidden="true"></i>Importieren</summary>
       <div class="menu-list">
         <button type="button" data-import="dfw">Datenfluss-Datei (.json)</button>
-        <button type="button" data-import="xlsx">Excel-Arbeitsmappe (.xlsx)</button>
-        <button type="button" data-import="csv">CSV / TSV</button>
+        <button type="button" data-import="xlsx">Excel-Arbeitsmappe (.xlsx)<span class="beta-badge">Beta</span></button>
+        <button type="button" data-import="csv">CSV / TSV<span class="beta-badge">Beta</span></button>
       </div>
     </details>
     <div class="history-controls">
-      <button id="bUndo" title="Rückgängig (Strg+Z)">↶</button>
-      <button id="bRedo" title="Wiederholen (Strg+Y)">↷</button>
+      <button id="bUndo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig (Strg+Z)"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
+      <button id="bRedo" title="Wiederholen (Strg+Y)" aria-label="Wiederholen (Strg+Y)"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></button>
     </div>
     <span id="msg" role="status"></span>
     <div class="bar-right">
@@ -57,22 +56,49 @@
         <button type="button" data-theme-choice="dark-teal"><span class="theme-swatch dark-teal" aria-hidden="true"></span>Dunkel · Türkis</button>
       </div>
     </details>
-    <button id="bHelp"><span class="help-icon" aria-hidden="true">?</span><span>Hilfe</span></button>
+    <button id="bHelp"><i class="fa-solid fa-circle-question fa-icon" aria-hidden="true"></i><span>Hilfe</span></button>
     <button id="bGithub">
       <a href="https://github.com/Makeduino/datenflusswerkstatt" target="_blank" rel="noopener" aria-label="GitHub">
-        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
-        </svg>
+        <i class="fa-brands fa-github" aria-hidden="true"></i>
       </a>
     </button>
     </div>
     <input id="file" type="file" accept=".json,.xlsx,.csv,.tsv,.txt,application/json,text/csv" hidden>
   </header>
 
+  <dialog id="projectsDialog" aria-labelledby="projectsTitle">
+    <div class="projects-heading">
+      <h2 id="projectsTitle">Gespeicherte Projekte</h2>
+      <button id="bCloseProjects" type="button" aria-label="Schließen">Schließen</button>
+    </div>
+    <p>Projekte werden automatisch in diesem Browser gespeichert. Gespeicherte Projekte kannst du hier öffnen oder löschen.</p>
+    <div id="projectsList" class="projects-list"></div>
+  </dialog>
+
+  <dialog id="appDialog" class="app-dialog" aria-labelledby="appDialogTitle" aria-describedby="appDialogMessage">
+    <div class="app-dialog-header">
+      <h2 id="appDialogTitle"></h2>
+      <button id="appDialogDismiss" type="button" aria-label="Schließen" title="Schließen"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+    </div>
+    <p id="appDialogMessage" class="app-dialog-message"></p>
+    <label id="appDialogInputWrap" class="app-dialog-field" hidden>
+      <span id="appDialogInputLabel"></span>
+      <input id="appDialogInput" autocomplete="off">
+    </label>
+    <div class="app-dialog-actions">
+      <button id="appDialogCancel" type="button">Abbrechen</button>
+      <button id="appDialogAccept" type="button" class="primary">OK</button>
+    </div>
+  </dialog>
+
   <aside class="side">
-    <input id="search" placeholder="Baustein suchen…" aria-label="Baustein suchen">
+    <div class="side-head">
+      <input id="search" placeholder="Baustein suchen…" aria-label="Baustein suchen">
+      <button id="tSide" class="panel-toggle" type="button" aria-label="Bausteinleiste ausblenden" aria-controls="palette" aria-expanded="true" title="Bausteinleiste ausblenden"><i class="fa-solid fa-angles-left" aria-hidden="true"></i></button>
+    </div>
     <div id="palette"></div>
   </aside>
+  <div id="resizeLeft" class="resize-handle" role="separator" aria-orientation="vertical" aria-label="Breite der Bausteinleiste anpassen" aria-valuemin="160" aria-valuemax="440" aria-valuenow="230" tabindex="0" data-panel-resize="left"></div>
 
   <main class="center">
     <nav id="tabs" class="tabs"></nav>
@@ -83,8 +109,10 @@
         Klicke links auf einen Baustein oder ziehe ihn hierher.<br>
         Oder lade oben ein Beispiel.
       </div>
-      <div class="runbar"><button id="bRun" class="primary">▶ Datenfluss</button>
-        <label class="spd" title="Geschwindigkeit der Animation"><input id="speed" type="range" min="0.25" max="3" step="0.25" value="1" aria-label="Geschwindigkeit"><span id="spdLbl">1×</span></label></div>
+      <div class="runbar">
+        <button id="bRun" class="primary"><i class="fa-solid fa-play" aria-hidden="true"></i> Datenfluss</button>
+        <label class="spd" title="Geschwindigkeit der Animation"><i class="fa-solid fa-forward-fast" aria-hidden="true"></i><input id="speed" type="range" min="0.25" max="3" step="0.25" value="1" aria-label="Geschwindigkeit"><span id="spdLbl">1×</span></label>
+      </div>
       <div class="legend">
         <i class="num"></i>Zahl <i class="txt"></i>Text <i class="bool"></i>Wahrheitswert
         <i class="rng"></i>Bereich <i class="err"></i>Fehler
@@ -99,15 +127,19 @@
     </div>
   </main>
 
-  <section id="insp" class="insp"></section>
+  <div id="resizeRight" class="resize-handle" role="separator" aria-orientation="vertical" aria-label="Breite der Eigenschaftenleiste anpassen" aria-valuemin="200" aria-valuemax="500" aria-valuenow="300" tabindex="0" data-panel-resize="right"></div>
+  <aside class="insp-panel">
+    <button id="tInsp" class="panel-toggle" type="button" aria-label="Eigenschaftenleiste ausblenden" aria-controls="insp" aria-expanded="true" title="Eigenschaftenleiste ausblenden"><i class="fa-solid fa-angles-right" aria-hidden="true"></i></button>
+    <section id="insp" class="insp"></section>
+  </aside>
 
   <section class="sheet">
     <div class="fbar">
       <b>Tabelle</b>
       <input id="ref" readonly aria-label="Zelle">
       <input id="fx" placeholder="Wert oder Formel (beginnt mit =)" aria-label="Formel">
-      <button id="bCellRef">→ Zellbezug ins Diagramm</button>
-      <button id="bCellGraph">Formel → Diagramm</button>
+      <button id="bCellRef"><i class="fa-solid fa-arrow-right-long" aria-hidden="true"></i> Zellbezug ins Diagramm</button>
+      <button id="bCellGraph"><i class="fa-solid fa-arrow-right-long" aria-hidden="true"></i> Formel ins Diagramm</button>
       <button id="bCellClear">Leeren</button>
     </div>
     <div class="gridwrap"><table id="grid"></table></div>

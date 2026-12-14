@@ -1,12 +1,14 @@
-<a href="https://makeduino.github.io/datenflusswerkstatt">Datenfluss Werkstatt Web</a>
+<a href="https://mayprinting.github.io/streamline/">Streamline Web</a>
 <p>Vielen Dank an
 <a href="https://www.github.com/Makeduino">@Makeduino</a> 
 für die Mitarbeit.
 </p>
 
-# Datenfluss-Werkstatt
+# Streamline
 
-Eine Web-App, mit der sich Formeln und Berechnungen als **Datenflussdiagramm** zusammenklicken lassen – mit den Funktionsnamen und der Syntax von LibreOffice Calc (deutsch). Läuft komplett im Browser, ohne Build-Schritt und ohne Abhängigkeiten.
+Streamline ist die weiterentwickelte Oberfläche der Datenfluss-Werkstatt. Die bisherige Funktionsbibliothek und Diagramm-Logik bleiben erhalten.
+
+Eine Web-App, mit der sich Formeln und Berechnungen als **Datenflussdiagramm** zusammenklicken lassen – mit den Funktionsnamen und der Syntax von LibreOffice Calc (deutsch). Läuft im Browser ohne Build-Schritt; Font Awesome Free 6.7.2 wird für Icons über cdnjs geladen (Internetzugang erforderlich, wenn die Icons angezeigt werden sollen).
 
 ## Funktionen
 
@@ -18,10 +20,12 @@ Eine Web-App, mit der sich Formeln und Berechnungen als **Datenflussdiagramm** z
 - **Eigene Funktionen:** Ein Diagramm als Funktion speichern (Eingaben = Parameter, Ausgabe = Rückgabewert) und in anderen Diagrammen verwenden – auch rekursiv.
 - **Datenfluss-Animation:** Kleine Punkte fahren in zeitlich sinnvoller Reihenfolge über die Linien und zeigen den gerade transportierten Wert. Die Geschwindigkeit lässt sich per Regler anpassen.
 - **Projektverwaltung:** Rückgängig/Wiederholen, automatisches Speichern im Browser, Speichern/Importieren als Datenfluss-Datei, Tabellenimport aus XLSX und CSV/TSV, Beispiele.
+- **Bedienoberfläche:** Die Seitenleisten lassen sich ausblenden und über die Trennstege in der Breite anpassen. Die Ausführen-Leiste sitzt direkt am Diagramm.
+- **Dialoge:** Hinweise, Bestätigungen und Texteingaben erscheinen in thematisch passenden In-App-Dialogen.
 - **Farbschemas:** Hell oder dunkel mit blauen, violetten oder türkisen Akzenten.
-- **Toolbar:** Einheitliche Dropdowns für Projekte, Beispiele, Import und Darstellung. Undo/Redo bleiben links; ab dem Dropdown **Design** ist der Steuerungsbereich rechtsbündig angeordnet und bricht bei schmalen Fenstern um.
+- **Toolbar:** Projekte lassen sich in einem eigenen Dialog verwalten; Beispiele, Import und Darstellung bleiben als Dropdowns verfügbar. Undo/Redo bleiben links; ab dem Dropdown **Design** ist der Steuerungsbereich rechtsbündig angeordnet und bricht bei schmalen Fenstern um.
 
-Der Tabellenimport verarbeitet XLSX-Dateien lokal im Browser und benötigt keine Microsoft-Software oder zusätzliche Bibliothek. Unterstützte Excel-Formeln werden in Datenfluss-Bausteine übersetzt; nicht unterstützte Formeln bleiben mit ihrem gespeicherten Ergebnis in der Tabelle. Jeder Dateiimport öffnet ein neues Projekt. Das bisherige Projekt bleibt im Dropdown **Projekte** erhalten und kann von dort wieder geöffnet werden. Excel ist eine Marke der Microsoft Corporation; dieses unabhängige Projekt ist weder mit Microsoft verbunden noch von Microsoft unterstützt. CSV- und TSV-Dateien werden ebenfalls lokal eingelesen. Der Import übernimmt höchstens 26 Spalten und 50 Zeilen; beim XLSX-Import wird das erste Tabellenblatt verwendet.
+Der Tabellenimport verarbeitet XLSX-Dateien lokal im Browser und benötigt keine Microsoft-Software oder zusätzliche Bibliothek. Excel- und CSV-/TSV-Import sind als Beta gekennzeichnet. Unterstützte Excel-Formeln werden in Datenfluss-Bausteine übersetzt; nicht unterstützte Formeln bleiben mit ihrem gespeicherten Ergebnis in der Tabelle. Jeder Dateiimport öffnet ein neues Projekt. Das bisherige Projekt wird automatisch gespeichert und lässt sich über **Projekte** wieder öffnen. Auch beim Anlegen eines leeren Projekts wird das bisherige Projekt zuvor gespeichert. Im Dialog **Projekte** wird das aktuelle Projekt angezeigt; gespeicherte andere Projekte können dort geöffnet oder gelöscht werden. Excel ist eine Marke der Microsoft Corporation; dieses unabhängige Projekt ist weder mit Microsoft verbunden noch von Microsoft unterstützt. CSV- und TSV-Dateien werden ebenfalls lokal eingelesen. Der Import übernimmt höchstens 26 Spalten und 50 Zeilen; beim XLSX-Import wird das erste Tabellenblatt verwendet.
 
 ## Design „DIN 66001“
 
@@ -60,6 +64,9 @@ Es gibt nichts zu installieren:
 ```
 .
 ├── index.html
+├── img/
+│   ├── favicon.png
+│   └── logo.png
 ├── css/
 │   └── style.css
 └── js/

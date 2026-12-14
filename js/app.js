@@ -27,6 +27,39 @@
   const cur = () => S.tabs.find((t) => t.id === S.active) || S.tabs[0];
   const byId = (t, id) => t.nodes.find((n) => n.id === id);
   const say = (m) => { $('msg').textContent = m; clearTimeout(say.t); say.t = setTimeout(() => ($('msg').textContent = ''), 4000); };
+  function showAppDialog({ mode = 'notice', title, message, acceptLabel = 'OK', fieldLabel = '', placeholder = '', value = '' }) {
+    return new Promise((resolve) => {
+      const dialog = $('appDialog'), inputWrap = $('appDialogInputWrap'), input = $('appDialogInput');
+      const accept = $('appDialogAccept'), cancel = $('appDialogCancel');
+      $('appDialogTitle').textContent = title;
+      $('appDialogMessage').textContent = message;
+      accept.textContent = acceptLabel;
+      cancel.hidden = mode === 'notice';
+      inputWrap.hidden = mode !== 'prompt';
+      $('appDialogInputLabel').textContent = fieldLabel;
+      input.placeholder = placeholder;
+      input.value = value;
+      dialog.returnValue = '';
+      accept.onclick = () => dialog.close('accept');
+      cancel.onclick = () => dialog.close('cancel');
+      $('appDialogDismiss').onclick = () => dialog.close(mode === 'notice' ? 'accept' : 'cancel');
+      input.onkeydown = mode === 'prompt' ? (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); dialog.close('accept'); }
+      } : null;
+      dialog.onclose = () => {
+        const accepted = dialog.returnValue === 'accept';
+        resolve(mode === 'prompt' ? (accepted ? input.value : null) : accepted);
+        dialog.onclose = null;
+      };
+      dialog.showModal();
+      if (mode === 'prompt') input.focus();
+      else if (mode === 'confirm') cancel.focus();
+      else accept.focus();
+    });
+  }
+  const confirmDialog = (title, message, acceptLabel = 'Bestätigen') => showAppDialog({ mode: 'confirm', title, message, acceptLabel });
+  const promptDialog = (title, message, fieldLabel, placeholder) => showAppDialog({ mode: 'prompt', title, message, fieldLabel, placeholder, acceptLabel: 'Anlegen' });
+  const noticeDialog = (title, message) => showAppDialog({ mode: 'notice', title, message, acceptLabel: 'Schließen' });
 
   /* ---------- Werte & Zellen ---------- */
   const out = (v) => (typeof v === 'number' && !isFinite(v) ? fail('#ZAHL!') : v);
@@ -445,11 +478,15 @@
     if (!Array.isArray(items)) fail('Projektarchiv ist ungültig');
     return items;
   }
-  function renderProjectsMenu() {
-    const projects = archivedProjects();
-    $('projects').querySelector('.menu-list').innerHTML = projects.length
-      ? projects.map((project) => `<button type="button" data-project="${esc(project.id)}">${esc(project.name || 'Unbenanntes Projekt')}</button>`).join('')
-      : '<span class="menu-empty">Keine weiteren Projekte</span>';
+  function renderProjectsList() {
+    const projects = archivedProjects().filter((project) => project.id !== currentProjectId);
+    $('projectsList').innerHTML = `<ul>
+      <li class="project-current" aria-current="true"><span>${esc(S.name || 'Unbenanntes Projekt')}</span><span class="project-current-label">Aktuell</span></li>
+      ${projects.map((project) => {
+        const name = project.name || 'Unbenanntes Projekt';
+        return `<li><span>${esc(name)}</span><div class="project-actions"><button type="button" data-project="${esc(project.id)}"><i class="fa-solid fa-folder-open" aria-hidden="true"></i> Öffnen</button><button type="button" class="project-delete" data-delete-project="${esc(project.id)}" aria-label="${esc(`Projekt ${name} löschen`)}" title="Projekt löschen"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button></div></li>`;
+      }).join('')}
+    </ul>`;
   }
   function archiveCurrentProject() {
     const projects = archivedProjects();
@@ -457,7 +494,7 @@
     const index = projects.findIndex((project) => project.id === currentProjectId);
     if (index < 0) projects.unshift(saved); else projects[index] = saved;
     localStorage.setItem(PROJECTS_LS, JSON.stringify(projects));
-    renderProjectsMenu();
+    renderProjectsList();
   }
   function startImportedProject(name, state) {
     if (state && (!Array.isArray(state.tabs) || !state.tabs.length)) fail('Keine gültige Datenfluss-Datei');
@@ -479,9 +516,19 @@
     currentProjectId = target.id;
     localStorage.setItem(PROJECTS_LS, JSON.stringify(archivedProjects().filter((project) => project.id !== id)));
     localStorage.setItem(PROJECT_ID_LS, currentProjectId);
-    save(); draw(); fit(); renderProjectsMenu();
-    $('projects').open = false;
+    save(); draw(); fit(); renderProjectsList();
+    $('projectsDialog').close();
     say('Projekt geöffnet: ' + S.name);
+  }
+  async function deleteProject(id) {
+    const projects = archivedProjects();
+    const target = projects.find((project) => project.id === id);
+    if (!target) fail('Gespeichertes Projekt nicht gefunden');
+    const name = target.name || 'Unbenanntes Projekt';
+    if (!await confirmDialog('Projekt löschen', `Projekt „${name}“ wirklich löschen? Das lässt sich nicht rückgängig machen.`, 'Löschen')) return;
+    localStorage.setItem(PROJECTS_LS, JSON.stringify(projects.filter((project) => project.id !== id)));
+    renderProjectsList();
+    say('Projekt gelöscht: ' + name);
   }
   function load(o) {
     if (!o || !Array.isArray(o.tabs) || !o.tabs.length) fail('Keine gültige Datenfluss-Datei');
@@ -851,12 +898,17 @@
     else if ((k === 'delete' || k === 'backspace') && !typingNow) { e.preventDefault(); del(); }
   });
 
-  $('tabs').addEventListener('click', (e) => {
-    if (e.target.id === 'tAdd') { const n = validName(prompt('Name der neuen Funktion (z. B. BRUTTO):') || ''); return n && newFn(n); }
+  $('tabs').addEventListener('click', async (e) => {
+    if (e.target.closest('#tAdd')) {
+      const name = await promptDialog('Neue Funktion', 'Lege eine eigene Funktion an.', 'Funktionsname', 'z. B. BRUTTO');
+      if (name === null) return;
+      const n = validName(name);
+      return n && newFn(n);
+    }
     const b = e.target.closest('.tab');
     if (!b) return;
     if (e.target.dataset.x) {
-      if (!confirm('Diese Funktion löschen?')) return;
+      if (!await confirmDialog('Funktion löschen', `Die Funktion „${b.textContent.trim()}“ wirklich löschen?`, 'Löschen')) return;
       push(); S.tabs = S.tabs.filter((t) => t.id !== b.dataset.id); S.active = 'main';
     } else S.active = b.dataset.id;
     sel = null; draw(); fit();
@@ -881,15 +933,110 @@
 
   $('bRun').onclick = runAnim;
   $('speed').oninput = (e) => { $('spdLbl').textContent = e.target.value.replace('.', ',') + '×'; };
+  const sidebars = {
+    left: { size: 230, min: 160, max: 440, ratio: 0.28, hiddenClass: 'hide-side', label: 'Bausteinleiste', toggle: $('tSide'), handle: $('resizeLeft'), sizeVar: '--left-panel-size' },
+    right: { size: 300, min: 200, max: 500, ratio: 0.32, hiddenClass: 'hide-insp', label: 'Eigenschaftenleiste', toggle: $('tInsp'), handle: $('resizeRight'), sizeVar: '--right-panel-size' },
+  };
+  function sidebarBounds(sidebar) {
+    const max = Math.min(sidebar.max, window.innerWidth * sidebar.ratio);
+    return { min: Math.min(sidebar.min, max), max };
+  }
+  function updateSidebarRanges() {
+    Object.values(sidebars).forEach((sidebar) => {
+      const bounds = sidebarBounds(sidebar);
+      sidebar.handle.setAttribute('aria-valuemin', String(Math.round(bounds.min)));
+      sidebar.handle.setAttribute('aria-valuemax', String(Math.round(bounds.max)));
+      sidebar.handle.setAttribute('aria-valuenow', String(Math.round(Math.min(sidebar.size, bounds.max))));
+    });
+  }
+  function setSidebarHidden(name, hidden) {
+    const sidebar = sidebars[name];
+    document.body.classList.toggle(sidebar.hiddenClass, hidden);
+    sidebar.toggle.setAttribute('aria-expanded', String(!hidden));
+    sidebar.toggle.setAttribute('aria-label', `${sidebar.label} ${hidden ? 'einblenden' : 'ausblenden'}`);
+    sidebar.toggle.title = `${sidebar.label} ${hidden ? 'einblenden' : 'ausblenden'}`;
+    const icon = name === 'left'
+      ? (hidden ? 'fa-angles-right' : 'fa-angles-left')
+      : (hidden ? 'fa-angles-left' : 'fa-angles-right');
+    sidebar.toggle.innerHTML = `<i class="fa-solid ${icon}" aria-hidden="true"></i>`;
+  }
+  function setSidebarSize(name, size) {
+    const sidebar = sidebars[name];
+    const bounds = sidebarBounds(sidebar);
+    sidebar.size = Math.round(Math.max(bounds.min, Math.min(bounds.max, size)));
+    document.body.style.setProperty(sidebar.sizeVar, sidebar.size + 'px');
+    updateSidebarRanges();
+    if (document.body.classList.contains(sidebar.hiddenClass)) setSidebarHidden(name, false);
+  }
+  Object.keys(sidebars).forEach((name) => {
+    const sidebar = sidebars[name];
+    sidebar.handle.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      activeResize = { name, pointerId: e.pointerId, x: e.clientX, size: sidebar.size };
+      sidebar.handle.setPointerCapture(e.pointerId);
+      document.body.classList.add('resizing');
+    });
+    sidebar.handle.addEventListener('pointermove', (e) => {
+      if (!activeResize || activeResize.name !== name || activeResize.pointerId !== e.pointerId) return;
+      const direction = name === 'left' ? 1 : -1;
+      setSidebarSize(name, activeResize.size + (e.clientX - activeResize.x) * direction);
+    });
+    const endResize = (e) => {
+      if (!activeResize || activeResize.name !== name || activeResize.pointerId !== e.pointerId) return;
+      activeResize = null;
+      document.body.classList.remove('resizing');
+    };
+    sidebar.handle.addEventListener('pointerup', endResize);
+    sidebar.handle.addEventListener('pointercancel', endResize);
+    sidebar.handle.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        setSidebarHidden(name, !document.body.classList.contains(sidebar.hiddenClass));
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        const direction = name === 'left' ? (e.key === 'ArrowRight' ? 1 : -1) : (e.key === 'ArrowLeft' ? 1 : -1);
+        setSidebarSize(name, sidebar.size + direction * (e.shiftKey ? 40 : 16));
+      }
+    });
+  });
+  let activeResize = null;
+  $('tSide').onclick = () => setSidebarHidden('left', !document.body.classList.contains('hide-side'));
+  $('tInsp').onclick = () => setSidebarHidden('right', !document.body.classList.contains('hide-insp'));
+  updateSidebarRanges();
+  window.addEventListener('resize', updateSidebarRanges);
   $('zIn').onclick = () => { const r = VP.getBoundingClientRect(); zoomAt(1.2, r.left + r.width / 2, r.top + r.height / 2); };
   $('zOut').onclick = () => { const r = VP.getBoundingClientRect(); zoomAt(1 / 1.2, r.left + r.width / 2, r.top + r.height / 2); };
   $('zFit').onclick = fit;
   $('zTidy').onclick = () => { push(); if (din()) dinFix(cur()); tidy(cur()); draw(); fit(); };
   $('bUndo').onclick = doUndo;
   $('bRedo').onclick = doRedo;
-  $('name').onchange = (e) => { push(); S.name = e.target.value.trim() || 'Mein Datenfluss'; later(); };
-  $('bNew').onclick = () => { if (confirm('Neues, leeres Projekt beginnen?')) { const st = S.style; S = fresh(); S.style = st; undo = []; redo = []; sel = null; draw(); } };
-  $('projects').addEventListener('click', (e) => {
+  $('name').onchange = (e) => { push(); S.name = e.target.value.trim() || 'Mein Datenfluss'; renderProjectsList(); later(); };
+  $('bNew').onclick = async () => {
+    try {
+      if (!await confirmDialog('Neues Projekt', 'Ein neues, leeres Projekt beginnen? Das aktuelle Projekt wird gespeichert.', 'Neues Projekt')) return;
+      clearTimeout(saveT);
+      archiveCurrentProject();
+      const st = S.style;
+      S = fresh(); S.style = st;
+      currentProjectId = uid();
+      undo = []; redo = []; sel = null;
+      save(); draw();
+      say('Neues Projekt erstellt; vorheriges Projekt gespeichert.');
+    } catch (error) { say('Neues Projekt konnte nicht erstellt werden: ' + error.message); }
+  };
+  $('bProjects').onclick = () => {
+    try { renderProjectsList(); $('projectsDialog').showModal(); }
+    catch (error) { say('Projektliste konnte nicht geladen werden: ' + error.message); }
+  };
+  $('bCloseProjects').onclick = () => $('projectsDialog').close();
+  $('projectsList').addEventListener('click', async (e) => {
+    const remove = e.target.closest('[data-delete-project]');
+    if (remove) {
+      try { await deleteProject(remove.dataset.deleteProject); }
+      catch (error) { say('Projekt konnte nicht gelöscht werden: ' + error.message); }
+      return;
+    }
     const option = e.target.closest('[data-project]');
     if (!option) return;
     try { switchProject(option.dataset.project); }
@@ -918,7 +1065,7 @@
       if (kind === 'dfw') {
         const state = JSON.parse(await f.text()), name = state.name || f.name.replace(/\.[^.]+$/, '');
         startImportedProject(name, state);
-        draw(); fit(); save(); renderProjectsMenu(); say('Geöffnet: ' + f.name);
+        draw(); fit(); save(); renderProjectsList(); say('Geöffnet: ' + f.name);
       } else {
         const workbook = kind === 'xlsx' ? await readXlsx(f) : { rows: parseDelimited(await f.text(), f.name), formulas: [] };
         importRows(workbook.rows, f.name, workbook.formulas);
@@ -958,7 +1105,7 @@
     });
   });
   $('bPdf').onclick = exportPdf;
-  $('bHelp').onclick = () => alert('Datenfluss-Werkstatt\n\n• Baustein links anklicken oder ins Diagramm ziehen\n• Vom rechten Punkt eines Bausteins zum linken Punkt eines anderen ziehen\n• Hintergrund ziehen = verschieben, Mausrad = zoomen\n• Entf löscht, Strg+Z / Strg+Y macht rückgängig / wiederholt\n• „+ Funktion“ legt eine eigene Funktion an; Eingaben = Parameter, Ausgabe = Ergebnis\n• Tabelle unten: Formeln mit = (z. B. =SUMME(A1:A3)); Tabellenimport über „Importieren“\n• „Farben“ wählt zwischen hellen und dunklen Farbschemas\n• Design „DIN 66001“ (Auswahl oben): genormte Sinnbilder, Ablauf von oben nach unten, ein Ausgang je Sinnbild (Verteiler werden automatisch eingefügt)\n• PDF: exportiert das aktuelle Diagramm als Vektor-PDF (A4 quer)\n• Alles wird automatisch im Browser gespeichert; Speichern/Importieren nutzt Datenfluss-Dateien.');
+  $('bHelp').onclick = () => noticeDialog('Hilfe', '• Baustein links anklicken oder ins Diagramm ziehen\n• Vom rechten Punkt eines Bausteins zum linken Punkt eines anderen ziehen\n• Hintergrund ziehen = verschieben, Mausrad = zoomen\n• Die Pfeil-Schaltflächen blenden die Seitenleisten ein/aus; Trennstege ziehen oder fokussieren und mit den Pfeiltasten in der Breite anpassen\n• Entf löscht, Strg+Z / Strg+Y macht rückgängig / wiederholt\n• „+ Funktion“ legt eine eigene Funktion an; Eingaben = Parameter, Ausgabe = Ergebnis\n• Tabelle unten: Formeln mit = (z. B. =SUMME(A1:A3)); Tabellenimport über „Importieren“\n• „Farben“ wählt zwischen hellen und dunklen Farbschemas\n• Design „DIN 66001“ (Auswahl oben): genormte Sinnbilder, Ablauf von oben nach unten, ein Ausgang je Sinnbild (Verteiler werden automatisch eingefügt)\n• PDF: exportiert das aktuelle Diagramm als Vektor-PDF (A4 quer)\n• Alles wird automatisch im Browser gespeichert; Speichern/Importieren nutzt Datenfluss-Dateien.');
 
   /* ---------- Tabelle ---------- */
   let g = '<tr><th></th>' + Array.from({ length: COLS }, (_, c) => `<th>${colL(c + 1)}</th>`).join('') + '</tr>';
@@ -1079,7 +1226,7 @@
     });
     if (t.nodes.length) { if (din()) dinFix(t); tidy(t); }
     $('fx').value = S.cells[SC] ?? '';
-    draw(); fit(); save(); renderProjectsMenu();
+    draw(); fit(); save(); renderProjectsList();
     const truncated = rows.length > ROWS || rows.some((row) => row.length > COLS);
     const formulaStatus = formulas.length ? `; ${graphs.length}/${formulas.length} Formeln als Diagramm` : '';
     const errorStatus = unsupported.length ? `; nicht unterstützt: ${unsupported.slice(0, 5).join(', ')}` : '';
@@ -1180,7 +1327,7 @@
     const raw = localStorage.getItem(LS);
     if (raw) load(JSON.parse(raw));
   } catch (e) { S = fresh(); }
-  try { renderProjectsMenu(); } catch (e) { say('Projektliste konnte nicht geladen werden: ' + e.message); }
+  try { renderProjectsList(); } catch (e) { say('Projektliste konnte nicht geladen werden: ' + e.message); }
   window.addEventListener('beforeunload', save);
   window.addEventListener('resize', later);
   syncFns(); palette(); draw(); pick('A1');
