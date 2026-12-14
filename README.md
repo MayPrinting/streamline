@@ -15,16 +15,24 @@ Eine Web-App, mit der sich Formeln und Berechnungen als **Datenflussdiagramm** z
 - **Diagramm-Editor:** Bausteine aus der Palette anklicken oder per Drag & Drop ins Diagramm ziehen, Ausgänge mit Eingängen verbinden, Bausteine verschieben, Zoomen und Verschieben der Zeichenfläche (Mausrad, Ziehen, auf Touchgeräten Pinch-Zoom).
 - **Live-Auswertung:** Jeder Baustein zeigt sofort sein Ergebnis; Fehler (`#DIV/0!`, `#WERT!` …) werden farbig markiert.
 - **Funktionsbibliothek** mit deutschen Calc-Namen: Rechnen, Mathematik, Vergleich, Logik, Text, Datum und Suche (z. B. `SUMME`, `RUNDEN`, `WENN`, `SVERWEIS`, `LINKS`, `DATUM`).
+- **Integralrechnung:** `INTEGRAL("x^2";0;1;100)` berechnet eine numerische Näherung des bestimmten Integrals mit der Simpson-Regel. Messwertreihen lassen sich mit `INTEGRAL(A1:A5;0,5)` nach der Trapezregel integrieren.
 - **Tabelle:** Kleine Tabellenkalkulation (A–Z, 50 Zeilen) mit Formeln (`=SUMME(A1:A3)`), Zellbezüge und Bereiche lassen sich als Bausteine ins Diagramm übernehmen.
 - **Term ⇄ Diagramm:** Formeln wie `=WENN(A1>=50;"ja";"nein")` in ein Diagramm umwandeln; das Diagramm zeigt außerdem seine Termdarstellung.
 - **Eigene Funktionen:** Ein Diagramm als Funktion speichern (Eingaben = Parameter, Ausgabe = Rückgabewert) und in anderen Diagrammen verwenden – auch rekursiv.
-- **Datenfluss-Animation:** Kleine Punkte fahren in zeitlich sinnvoller Reihenfolge über die Linien und zeigen den gerade transportierten Wert. Die Geschwindigkeit lässt sich per Regler anpassen.
+- **Datenfluss-Animation:** Kleine Punkte fahren in zeitlich sinnvoller Reihenfolge über die Linien und zeigen den gerade transportierten Wert. Die Animation lässt sich starten, schrittweise fortsetzen und stoppen; Werte auf den Verbindungen sind ein- und ausblendbar, die Geschwindigkeit ist einstellbar.
+- **Automatisches Aufräumen:** Richtet Bausteine anhand ihrer Abhängigkeiten vertikal von Eingabe zu Ausgabe aus und zentriert verbundene Verzweigungen.
+- **Eigenschaftenleiste:** Eingaben, Zellbezüge und Bereiche lassen sich gesammelt in der rechten Seitenleiste bearbeiten. Ausgaben und berechnete Ergebnisse werden dort ebenfalls angezeigt.
+- **Funktionstest:** Eigene Funktionen lassen sich direkt im Funktionsdiagramm mit frei eingegebenen Parameterwerten testen; Testwerte ändern das Diagramm nicht.
+- **Canvas:** Verbindungen laufen im Standarddesign von oben nach unten. Ab Fortgeschritten zeigen Eingänge zusätzliche Beschriftungen; `WENN` wird als Schalter dargestellt.
+- **Bildexport:** SVG-Vektorgrafik, PNG-Bild und PDF sind zusammen im Menü **Exportieren** verfügbar. Die Darstellung bleibt unabhängig vom Arbeitsmodus erreichbar.
 - **Projektverwaltung:** Rückgängig/Wiederholen, automatisches Speichern im Browser, Speichern/Importieren als Datenfluss-Datei, Tabellenimport aus XLSX und CSV/TSV, Beispiele.
 - **Bedienoberfläche:** Die Seitenleisten lassen sich ausblenden und über die Trennstege in der Breite anpassen. Die Ausführen-Leiste sitzt direkt am Diagramm.
-- **Arbeitsmodi:** Einfach zeigt die wichtigsten Bausteine und den geführten Einstieg. Fortgeschritten ergänzt Funktionsbibliothek, Tabelle und eigene Funktionen. Erweitert schaltet Import, PDF und DIN-Design frei.
+- **Funktionssuche:** Die Suchleiste bleibt beim Scrollen der Funktionspalette sichtbar.
+- **Arbeitsmodi:** Die Modi beeinflussen ausschließlich Funktionsauswahl und Tabelle. Einfach zeigt die gebräuchlichsten Funktionen, Fortgeschritten ergänzt die Funktionsbibliothek und Tabelle, Erweitert schaltet zusätzlich Datums- und Suchfunktionen frei. Alle übrigen Werkzeuge bleiben in jedem Modus verfügbar.
 - **Bausteinhilfe:** Jeder Baustein in der Palette und jeder ausgewählte Diagrammblock bietet eine kurze Erklärung und ein passendes Formelbeispiel.
 - **Dialoge:** Hinweise, Bestätigungen und Texteingaben erscheinen in thematisch passenden In-App-Dialogen.
-- **Farbschemas:** Hell oder dunkel mit blauen, violetten oder türkisen Akzenten.
+- **Farbschemas:** Sechs Akzentfarben (Blau, Violett, Türkis, Grün, Orange und Rosé), jeweils in einer hellen und dunklen Variante.
+- **Gestaltung:** An Apples Human Interface Guidelines orientierte Systemschrift, klare Hierarchie, zurückhaltende Flächen und gut sichtbare Tastaturfokusse.
 - **Werkzeugleiste:** Projekte, Beispiele und Verlauf sind direkt erreichbar. Zusätzliche Import-, Export- und Diagrammoptionen erscheinen erst in den passenden Arbeitsmodi.
 
 Der Tabellenimport verarbeitet XLSX-Dateien lokal im Browser und benötigt keine Microsoft-Software oder zusätzliche Bibliothek. Excel- und CSV-/TSV-Import sind als Beta gekennzeichnet. Unterstützte Excel-Formeln werden in Datenfluss-Bausteine übersetzt; nicht unterstützte Formeln bleiben mit ihrem gespeicherten Ergebnis in der Tabelle. Jeder Dateiimport öffnet ein neues Projekt. Das bisherige Projekt wird automatisch gespeichert und lässt sich über **Projekte** wieder öffnen. Auch beim Anlegen eines leeren Projekts wird das bisherige Projekt zuvor gespeichert. Im Dialog **Projekte** wird das aktuelle Projekt angezeigt; gespeicherte andere Projekte können dort geöffnet oder gelöscht werden. Excel ist eine Marke der Microsoft Corporation; dieses unabhängige Projekt ist weder mit Microsoft verbunden noch von Microsoft unterstützt. CSV- und TSV-Dateien werden ebenfalls lokal eingelesen. Der Import übernimmt höchstens 26 Spalten und 50 Zeilen; beim XLSX-Import wird das erste Tabellenblatt verwendet.
@@ -52,9 +60,11 @@ Berechnete Werte erscheinen als Kommentar (offene Klammer) neben dem Sinnbild.
 
 > **Hinweis:** Funktionsgraphen mit mehreren Eingängen sind in der Norm nicht vorgesehen und wurden sinngemäß umgesetzt. Grenzstellen (Anfang/Ende) werden nicht automatisch ergänzt. Das Projekt erhebt keinen Anspruch auf vollständige Normkonformität.
 
-## PDF-Export
+## Export
 
-Der Button **PDF** exportiert das aktuelle Diagramm als Vektor-PDF (A4 quer), ohne zusätzliche Bibliothek. Im DIN-Design enthält es einen Zeichnungsrahmen mit Heftrand und Schriftfeld (Benennung, Datum, Blatt); der Druck erfolgt immer schwarz auf weiß.
+Über **Exportieren** werden das aktuelle Diagramm als SVG-Vektorgrafik, PNG-Bild oder PDF exportiert. Der PNG-Export wird lokal aus der SVG-Darstellung erstellt.
+
+Im DIN-Design enthält das Vektor-PDF einen Zeichnungsrahmen mit Heftrand und Schriftfeld (Benennung, Datum, Blatt); der Druck erfolgt immer schwarz auf weiß. Über **JSON** wird das Projekt als Datenfluss-Datei gespeichert.
 
 ## Starten
 
@@ -73,12 +83,12 @@ Es gibt nichts zu installieren:
 │   └── style.css
 └── js/
     ├── functions.js   # Funktionsbibliothek (Calc-Funktionen, deutsch)
-    └── app.js         # Editor, Auswertung, DIN-Design, PDF-Export, Animation
+    └── app.js         # Editor, Auswertung, DIN-Design, Bild-/PDF-Export, Animation
 ```
 
 ## Bedienung
 
-Der Modus lässt sich jederzeit oben wechseln und wird im Browser gespeichert. Im Modus **Einfach** startest du mit Eingabe, Ausgabe und den gebräuchlichsten Rechenbausteinen. **Fortgeschritten** zeigt die komplette Funktionspalette, die aufklappbare Tabelle und Werkzeuge zum Erstellen eigener Funktionen. **Erweitert** ergänzt Import, PDF-Export und DIN-Design. Ein Wechsel des Modus blendet nur Bedienelemente ein oder aus; Diagramm und Projekt bleiben unverändert.
+Der Modus lässt sich jederzeit oben wechseln und wird im Browser gespeichert. Er verändert ausschließlich die Funktionsauswahl und die Verfügbarkeit der Tabelle: **Einfach** zeigt die gebräuchlichsten Funktionen, **Fortgeschritten** ergänzt die übrige Standardbibliothek und die aufklappbare Tabelle, **Erweitert** schaltet zusätzlich Datums- und Suchfunktionen frei. Import, Export, PDF, DIN-Design und alle weiteren Werkzeuge bleiben in jedem Modus sichtbar. Diagramm und Projekt bleiben beim Moduswechsel unverändert.
 
 | Aktion | Bedienung |
 | --- | --- |

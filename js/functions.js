@@ -63,6 +63,32 @@
   const M = 'Mathematik';
   const m1 = (n, f) => def(M, n, 1, 1, (x) => f(num(x)));
   const dom = (f, ok) => (x) => (ok(x) ? f(x) : fail('#ZAHL!'));
+  const integral = (source, ...args) => {
+    if (Array.isArray(source)) {
+      if (args.length !== 1) fail('#NV!');
+      const rows = source;
+      if (rows.length > 1 && rows.some((row) => Array.isArray(row) && row.length > 1)) fail('#WERT!');
+      const values = flat(source).map(num), dx = num(args[0]);
+      if (values.length < 2 || !Number.isFinite(dx)) fail('#ZAHL!');
+      return values.slice(1).reduce((area, y, i) => area + ((values[i] + y) / 2) * dx, 0);
+    }
+    if (typeof source !== 'function' || args.length < 2 || args.length > 3) fail('#WERT!');
+    const start = num(args[0]), end = num(args[1]);
+    let steps = args.length === 3 ? num(args[2]) : 256;
+    if (!Number.isFinite(start) || !Number.isFinite(end) || !Number.isInteger(steps) || steps < 2 || steps > 4096) fail('#ZAHL!');
+    if (steps % 2) steps++;
+    const width = (end - start) / steps;
+    const first = num(source(start)), last = num(source(end));
+    if (!Number.isFinite(first) || !Number.isFinite(last)) fail('#ZAHL!');
+    let total = first + last;
+    for (let i = 1; i < steps; i++) {
+      const value = num(source(start + i * width));
+      if (!Number.isFinite(value)) fail('#ZAHL!');
+      total += (i % 2 ? 4 : 2) * value;
+    }
+    return (width * total) / 3;
+  };
+  def(M, 'INTEGRAL', 2, 4, integral, 'INTEGRAL(f(x); a; b; Schritte) oder INTEGRAL(Werte; Δx)');
   m1('ABS', Math.abs);
   m1('WURZEL', dom(Math.sqrt, (x) => x >= 0));
   m1('EXP', Math.exp);
