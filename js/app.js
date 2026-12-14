@@ -12,6 +12,18 @@
   });
   const LS = 'dfw.state';
   const PROJECTS_LS = 'dfw.projects', PROJECT_ID_LS = 'dfw.currentProject';
+  const MODE_LS = 'dfw.mode';
+  const MODE_INFO = {
+    einfach: 'Der übersichtliche Einstieg mit den wichtigsten Bausteinen.',
+    fortgeschritten: 'Alle Funktionen, eigene Diagramme und die integrierte Tabelle.',
+    erweitert: 'Zusätzliche Import-, Export- und Diagrammoptionen.',
+  };
+  const MODE_OFFSETS = {
+    einfach: '0%',
+    fortgeschritten: 'calc(100% + 3px)',
+    erweitert: 'calc(200% + 6px)',
+  };
+  const SIMPLE_FNS = new Set(['+', '-', '*', '/', 'SUMME', 'MITTELWERT', 'WENN']);
   const NAMES = { input: 'Eingabe', output: 'Ausgabe', split: 'Verteiler', cell: 'Zellbezug', range: 'Bereich' };
   const DESC = {
     input: 'Ein Wert (Zahl, Text, WAHR/FALSCH). In Funktionen wird er zum Parameter.',
@@ -20,10 +32,105 @@
     cell: 'Liest eine Zelle der Tabelle, z. B. A1.',
     range: 'Liest einen Zellbereich, z. B. A1:B5.',
   };
+  const BLOCK_HELP = {
+    input: { description: 'Legt einen festen Wert fest oder stellt einen Funktionsparameter bereit.', example: 'Wert: 12\nText: "Hallo"' },
+    output: { description: 'Gibt den verbundenen Wert als Ergebnis des Diagramms aus.', example: 'Eingabe 12 → Ausgabe 12' },
+    split: { description: 'Verteilt denselben Wert an mehrere nachfolgende Bausteine.', example: 'Eine Eingabe mit zwei Funktionen verbinden' },
+    cell: { description: 'Liest einen einzelnen Wert aus der Tabelle.', example: 'Zelle A1 mit 12 → Zellbezug A1' },
+    range: { description: 'Liest eine Tabelle oder einen Zellbereich als zusammenhängende Werte.', example: 'Bereich A1:A3 → SUMME' },
+  };
+  const CATEGORY_HELP = {
+    Rechnen: 'Rechenbausteine führen Grundrechenarten und Auswertungen mit Zahlen aus.',
+    Mathematik: 'Mathematikbausteine berechnen unter anderem Beträge, Wurzeln und Rundungen.',
+    Vergleich: 'Vergleichsbausteine prüfen zwei Werte und liefern WAHR oder FALSCH.',
+    Logik: 'Logikbausteine verknüpfen Wahrheitswerte oder wählen abhängig von einer Bedingung.',
+    Text: 'Textbausteine verbinden, prüfen und verändern Zeichenfolgen.',
+    Datum: 'Datumsbausteine lesen oder berechnen Bestandteile eines Datums.',
+    Suche: 'Suchbausteine lesen Werte oder Zeilen aus einem Bereich.',
+    [CF]: 'Eigene Funktionen führen ein selbst erstelltes Diagramm mit seinen Parametern aus.',
+  };
+  const FUNCTION_HELP = {
+    '+': 'Addiert zwei Werte.', '-': 'Zieht den zweiten Wert vom ersten ab.', '*': 'Multipliziert zwei Werte.',
+    '/': 'Teilt den ersten Wert durch den zweiten.', '^': 'Berechnet eine Potenz.', neg: 'Kehrt das Vorzeichen um.',
+    SUMME: 'Addiert alle verbundenen Zahlen.', PRODUKT: 'Multipliziert alle verbundenen Zahlen.',
+    MITTELWERT: 'Berechnet den arithmetischen Mittelwert.', MAX: 'Gibt den größten verbundenen Wert zurück.',
+    MIN: 'Gibt den kleinsten verbundenen Wert zurück.', ANZAHL: 'Zählt verbundene Zahlen.',
+    ANZAHL2: 'Zählt verbundene, nicht leere Werte.', MEDIAN: 'Gibt den mittleren Wert einer sortierten Zahlenreihe zurück.',
+    VARIANZ: 'Berechnet die Stichprobenvarianz.', STABW: 'Berechnet die Stichproben-Standardabweichung.',
+    ABS: 'Gibt den Abstand einer Zahl zu null zurück.', WURZEL: 'Berechnet die Quadratwurzel.',
+    EXP: 'Berechnet die Exponentialfunktion zur Basis e.', LN: 'Berechnet den natürlichen Logarithmus.',
+    LOG10: 'Berechnet den Zehnerlogarithmus.', SIN: 'Berechnet den Sinus eines Winkels im Bogenmaß.',
+    COS: 'Berechnet den Kosinus eines Winkels im Bogenmaß.', TAN: 'Berechnet den Tangens eines Winkels im Bogenmaß.',
+    ASIN: 'Berechnet den Arkussinus und gibt den Winkel im Bogenmaß zurück.',
+    ACOS: 'Berechnet den Arkuskosinus und gibt den Winkel im Bogenmaß zurück.',
+    ATAN: 'Berechnet den Arkustangens und gibt den Winkel im Bogenmaß zurück.',
+    GRAD: 'Wandelt einen Winkel vom Bogenmaß in Grad um.',
+    BOGENMASS: 'Wandelt einen Winkel von Grad in Bogenmaß um.',
+    GANZZAHL: 'Rundet eine Zahl auf die nächste kleinere ganze Zahl ab.',
+    VORZEICHEN: 'Gibt −1, 0 oder 1 zurück – abhängig vom Vorzeichen der Zahl.',
+    'FAKULTÄT': 'Berechnet das Produkt aller positiven ganzen Zahlen bis zum Eingabewert.',
+    PI: 'Gibt die Kreiszahl π zurück.', POTENZ: 'Berechnet die erste Zahl hoch der zweiten Zahl.',
+    REST: 'Gibt den Rest einer ganzzahligen Division zurück.', LOG: 'Berechnet den Logarithmus mit wählbarer Basis.',
+    RUNDEN: 'Rundet eine Zahl auf die angegebene Stellenzahl.', AUFRUNDEN: 'Rundet eine Zahl von null weg.',
+    ABRUNDEN: 'Rundet eine Zahl in Richtung null ab.', GGT: 'Berechnet den größten gemeinsamen Teiler.',
+    KGV: 'Berechnet das kleinste gemeinsame Vielfache.', ISTGERADE: 'Prüft, ob eine Zahl gerade ist.',
+    ZUFALLSZAHL: 'Erzeugt eine zufällige Zahl zwischen null und eins.',
+    ZUFALLSBEREICH: 'Erzeugt eine zufällige ganze Zahl im angegebenen Bereich.',
+    '=': 'Prüft, ob zwei Werte gleich sind.', '<>': 'Prüft, ob zwei Werte verschieden sind.',
+    '<': 'Prüft, ob der erste Wert kleiner ist.', '>': 'Prüft, ob der erste Wert größer ist.',
+    '<=': 'Prüft, ob der erste Wert kleiner oder gleich ist.', '>=': 'Prüft, ob der erste Wert größer oder gleich ist.',
+    WENN: 'Wählt abhängig von WAHR oder FALSCH einen von zwei Werten aus.',
+    UND: 'Liefert WAHR, wenn alle verbundenen Werte WAHR sind.',
+    ODER: 'Liefert WAHR, wenn mindestens ein verbundener Wert WAHR ist.',
+    XODER: 'Liefert WAHR, wenn eine ungerade Anzahl verbundener Werte WAHR ist.',
+    NICHT: 'Kehrt einen Wahrheitswert um.', WAHR: 'Liefert den Wahrheitswert WAHR.',
+    FALSCH: 'Liefert den Wahrheitswert FALSCH.', ISTZAHL: 'Prüft, ob ein Wert eine Zahl ist.',
+    ISTTEXT: 'Prüft, ob ein Wert Text ist.', '&': 'Verbindet zwei Texte.',
+    VERKETTEN: 'Verbindet mehrere Texte zu einer Zeichenfolge.', LINKS: 'Liest Zeichen vom Anfang eines Textes.',
+    RECHTS: 'Liest Zeichen vom Ende eines Textes.', TEIL: 'Liest Zeichen aus einem Textabschnitt.',
+    LÄNGE: 'Zählt die Zeichen in einem Text.', GROSS: 'Wandelt Text in Großbuchstaben um.',
+    KLEIN: 'Wandelt Text in Kleinbuchstaben um.', GLÄTTEN: 'Entfernt überflüssige Leerzeichen.',
+    WIEDERHOLEN: 'Wiederholt einen Text die angegebene Anzahl.', WECHSELN: 'Ersetzt einen Teil eines Textes.',
+    FINDEN: 'Sucht Text und gibt seine Position zurück.', WERT: 'Wandelt eine Zahl als Text in einen Zahlenwert um.',
+    HEUTE: 'Gibt das heutige Datum zurück.', JETZT: 'Gibt das aktuelle Datum und die Uhrzeit zurück.',
+    JAHR: 'Liest das Jahr aus einem Datum.', MONAT: 'Liest den Monat aus einem Datum.',
+    TAG: 'Liest den Tag aus einem Datum.', DATUM: 'Erstellt ein Datum aus Jahr, Monat und Tag.',
+    INDEX: 'Liest einen Wert an einer Zeile und Spalte eines Bereichs.',
+    ZEILEN: 'Gibt die Anzahl der Zeilen eines Bereichs zurück.',
+    SVERWEIS: 'Sucht in der ersten Spalte eines Bereichs und gibt einen passenden Wert zurück.',
+  };
+  const FUNCTION_EXAMPLES = {
+    '+': '=2+3', '-': '=7-2', '*': '=4*3', '/': '=8/2', '^': '=2^3', neg: '=-4',
+    SUMME: '=SUMME(1;2;3)', PRODUKT: '=PRODUKT(2;3)', MITTELWERT: '=MITTELWERT(2;4;6)',
+    MAX: '=MAX(2;5)', MIN: '=MIN(2;5)', ANZAHL: '=ANZAHL(2;5)', ANZAHL2: '=ANZAHL2(2;5)',
+    MEDIAN: '=MEDIAN(1;4;9)', VARIANZ: '=VARIANZ(1;3)', STABW: '=STABW(1;3)',
+    ABS: '=ABS(-5)', WURZEL: '=WURZEL(9)', EXP: '=EXP(1)', LN: '=LN(1)', LOG10: '=LOG10(100)',
+    SIN: '=SIN(0)', COS: '=COS(0)', TAN: '=TAN(0)', ASIN: '=ASIN(1)', ACOS: '=ACOS(1)',
+    ATAN: '=ATAN(1)', GRAD: '=GRAD(1)', BOGENMASS: '=BOGENMASS(180)', GANZZAHL: '=GANZZAHL(3,8)',
+    VORZEICHEN: '=VORZEICHEN(-5)', FAKULTÄT: '=FAKULTÄT(5)',
+    PI: '=PI()', POTENZ: '=POTENZ(2;3)',
+    REST: '=REST(7;3)', LOG: '=LOG(100;10)', RUNDEN: '=RUNDEN(3,14159;2)',
+    AUFRUNDEN: '=AUFRUNDEN(3,14;1)', ABRUNDEN: '=ABRUNDEN(3,19;1)',
+    GGT: '=GGT(12;18)', KGV: '=KGV(4;6)', ISTGERADE: '=ISTGERADE(4)',
+    ZUFALLSBEREICH: '=ZUFALLSBEREICH(1;6)', '=': '=3=3', '<>': '=3<>4',
+    '<': '=2<3', '>': '=3>2', '<=': '=2<=3', '>=': '=3>=2',
+    WENN: '=WENN(WAHR;1;0)', UND: '=UND(WAHR;WAHR)', ODER: '=ODER(FALSCH;WAHR)',
+    XODER: '=XODER(WAHR;FALSCH)', NICHT: '=NICHT(WAHR)', WAHR: '=WAHR()', FALSCH: '=FALSCH()',
+    ISTZAHL: '=ISTZAHL(5)', ISTTEXT: '=ISTTEXT("Text")', '&': '="Hallo "&"Welt"',
+    VERKETTEN: '=VERKETTEN("Hallo";" ";"Welt")', LINKS: '=LINKS("Streamline";4)',
+    RECHTS: '=RECHTS("Streamline";4)', TEIL: '=TEIL("Streamline";2;3)', LÄNGE: '=LÄNGE("Text")',
+    GROSS: '=GROSS("Hallo")', KLEIN: '=KLEIN("HALLO")', GLÄTTEN: '=GLÄTTEN("  Hallo  Welt ")',
+    WIEDERHOLEN: '=WIEDERHOLEN("Ha";3)', WECHSELN: '=WECHSELN("Hallo";"l";"x")',
+    FINDEN: '=FINDEN("m";"Streamline")', WERT: '=WERT("42")',
+    HEUTE: '=HEUTE()', JETZT: '=JETZT()', JAHR: '=JAHR(45292)', MONAT: '=MONAT(45292)',
+    TAG: '=TAG(45292)', DATUM: '=DATUM(2024;1;1)',
+    INDEX: '=INDEX(A1:B3;2;1)', ZEILEN: '=ZEILEN(A1:A3)', SVERWEIS: '=SVERWEIS("A";A1:B3;2)',
+  };
   const COLS = 26, ROWS = 50, NW = 176;
   let S = fresh(), sel = null, LAST = {}, CC = {}, depth = 0, drag = null, dragSpec = null;
   let undo = [], redo = [], typing = false, saveT = 0, SC = 'A1', fnSig = '', currentProjectId = uid();
   const hidden = new Set(), ptrs = new Map();
+  const getMode = () => document.body.dataset.mode || 'einfach';
   const cur = () => S.tabs.find((t) => t.id === S.active) || S.tabs[0];
   const byId = (t, id) => t.nodes.find((n) => n.id === id);
   const say = (m) => { $('msg').textContent = m; clearTimeout(say.t); say.t = setTimeout(() => ($('msg').textContent = ''), 4000); };
@@ -60,6 +167,25 @@
   const confirmDialog = (title, message, acceptLabel = 'Bestätigen') => showAppDialog({ mode: 'confirm', title, message, acceptLabel });
   const promptDialog = (title, message, fieldLabel, placeholder) => showAppDialog({ mode: 'prompt', title, message, fieldLabel, placeholder, acceptLabel: 'Anlegen' });
   const noticeDialog = (title, message) => showAppDialog({ mode: 'notice', title, message, acceptLabel: 'Schließen' });
+  function showBlockHelp(type, fn) {
+    if (type) {
+      const help = BLOCK_HELP[type];
+      if (!help) return noticeDialog('Blockhilfe', 'Für diesen Baustein ist keine Hilfe verfügbar.');
+      return noticeDialog(`Blockhilfe · ${NAMES[type]}`, `${help.description}\n\nBeispiel\n${help.example}`);
+    }
+    const f = FN[fn];
+    if (!f) return noticeDialog(`Blockhilfe · ${fn}`, 'Diese Funktion ist im aktuellen Diagramm nicht verfügbar.');
+    const args = Array.from({ length: Math.min(Math.max(f.min, 1), 3) }, () => (f.cat === 'Text' ? '"Text"' : '1'));
+    const example = FUNCTION_EXAMPLES[fn]
+      || (f.cat === CF
+        ? `=${f.name}(${(f.params || []).map((param, i) => param || `wert${i + 1}`).join('; ')})`
+        : f.min === 0 ? `=${fn}()` : `=${fn}(${args.join('; ')})`);
+    const arity = f.min === 0 ? 'Benötigt keine Eingänge.'
+      : f.min === f.max ? `Benötigt ${f.min} ${f.min === 1 ? 'Eingang' : 'Eingänge'}.`
+        : `Benötigt mindestens ${f.min} Eingänge; weitere können optional sein.`;
+    const description = FUNCTION_HELP[fn] || `${CATEGORY_HELP[f.cat] || 'Dieser Funktionsbaustein wertet einen Funktionsaufruf aus.'} ${arity}`;
+    return noticeDialog(`Blockhilfe · ${fn}`, `${description}\n\nBeispiel\n${example}\n\nVerbinde die benötigten Eingänge mit den passenden Werten.`);
+  }
 
   /* ---------- Werte & Zellen ---------- */
   const out = (v) => (typeof v === 'number' && !isFinite(v) ? fail('#ZAHL!') : v);
@@ -566,10 +692,14 @@
     applyView();
   }
   function palette() {
-    const q = $('search').value.toLowerCase(), G = new Map([['Ein- und Ausgabe', [
-      ['input', '123', 'Eingabe (Wert)'], ['output', '▶', 'Ausgabe'], ['split', '●', 'Verteiler'], ['cell', 'A1', 'Zellbezug'], ['range', 'A:A', 'Bereich',
-      ]].map(([t, i, l]) => ({ d: `data-t="${t}"`, i, l, k: 'k-' + t }))]]);
+    const q = $('search').value.toLowerCase(), mode = getMode();
+    const baseItems = [
+      ['input', '123', 'Eingabe (Wert)'], ['output', '▶', 'Ausgabe'], ['split', '●', 'Verteiler'], ['cell', 'A1', 'Zellbezug'], ['range', 'A:A', 'Bereich'],
+    ];
+    const visibleItems = mode === 'einfach' ? baseItems.filter(([type]) => ['input', 'output', 'split'].includes(type)) : baseItems;
+    const G = new Map([['Ein- und Ausgabe', visibleItems.map(([t, i, l]) => ({ d: `data-t="${t}"`, i, l, k: 'k-' + t }))]]);
     Object.values(FN).forEach((f) => {
+      if (mode === 'einfach' && !SIMPLE_FNS.has(f.name)) return;
       if (!G.has(f.cat)) G.set(f.cat, []);
       G.get(f.cat).push({ d: `data-fn="${esc(f.name)}"`, i: f.name.length < 3 ? f.name : 'ƒ', l: f.label, k: f.cat === CF ? 'k-cf' : 'k-fn' });
     });
@@ -577,14 +707,30 @@
     G.forEach((a, g) => {
       a = a.filter((x) => x.l.toLowerCase().includes(q));
       if (!a.length) return;
-      h += `<div class="grp" data-g="${esc(g)}">${hidden.has(g) && !q ? '▶' : '▼'} ${esc(g)}</div>`;
-      if (q || !hidden.has(g)) h += a.map((x) => `<div class="pitem" draggable="true" ${x.d}><span class="ico ${x.k}">${esc(x.i)}</span>${esc(x.l)}</div>`).join('');
+      const expanded = q || !hidden.has(g);
+      h += `<button type="button" class="grp" data-g="${esc(g)}" aria-expanded="${expanded}"><span>${esc(g)}</span><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>`;
+      if (q || !hidden.has(g)) h += a.map((x) => `<div class="pitem" draggable="true" ${x.d}><span class="ico ${x.k}">${esc(x.i)}</span><span class="block-label">${esc(x.l)}</span><button type="button" class="block-help" aria-label="Hilfe zu ${esc(x.l)}" title="Erklärung und Beispiel"><i class="fa-regular fa-circle-question" aria-hidden="true"></i></button></div>`).join('');
     });
     $('palette').innerHTML = h;
   }
+  function setMode(mode, persist = true) {
+    if (!Object.hasOwn(MODE_INFO, mode)) mode = 'einfach';
+    document.body.dataset.mode = mode;
+    document.querySelectorAll('.mode-switch [data-mode]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+    });
+    document.querySelector('.mode-options').style.setProperty('--mode-offset', MODE_OFFSETS[mode]);
+    $('modeDescription').textContent = MODE_INFO[mode];
+    palette();
+    inspect();
+    if (persist) {
+      try { localStorage.setItem(MODE_LS, mode); }
+      catch (error) { say('Der Arbeitsmodus konnte nicht gespeichert werden: ' + error.message); }
+    }
+  }
   function tabs() {
     $('tabs').innerHTML = S.tabs.map((t) => `<button class="tab${t.id === S.active ? ' on' : ''}" data-id="${t.id}">${esc(t.id === 'main' ? t.name : 'ƒ ' + t.name)}${t.id === 'main' ? '' : '<span class="x" data-x="1">×</span>'}</button>`).join('')
-      + '<button class="tab add" id="tAdd">+ Funktion</button>';
+      + '<button class="tab add" id="tAdd" data-level="fortgeschritten"><i class="fa-solid fa-plus" aria-hidden="true"></i> Funktion</button>';
   }
   function nodeHtml(t, n) {
     if (din()) return dinHtml(t, n);
@@ -647,16 +793,19 @@
     if (n) {
       const f = FN[n.fn];
       h = `<h2>${esc(n.type === 'fn' ? n.fn : NAMES[n.type])}</h2><p>${esc(n.type === 'fn' ? (f ? f.label : 'Unbekannte Funktion') : DESC[n.type])}</p>`;
+      h += '<button class="help-action" type="button" data-a="help"><i class="fa-regular fa-circle-question" aria-hidden="true"></i> Hilfe &amp; Beispiel</button>';
       if (n.type === 'input') h += `<h3>Name (Parameter)</h3><input data-a="label" value="${esc(n.label || '')}" placeholder="z. B. netto">`;
       if (f && f.cat === CF) h += '<button data-a="open">Funktion bearbeiten</button>';
       h += `<h3>Term</h3><code>${esc(termOf(t, n) || '–')}</code><button data-a="del">Baustein löschen</button>`;
     } else {
       const outs = t.nodes.filter((o) => o.type === 'output');
-      h = `<h2>${esc(t.name)}</h2><p>Wähle einen Baustein aus, um ihn zu bearbeiten. So entsteht ein Datenfluss:<br>① Eingaben oder Zellbezüge einfügen<br>② Funktionen dazwischen setzen<br>③ alles mit einer Ausgabe verbinden</p>`;
-      if (t.id === 'main') h += '<h3>Als Funktion speichern</h3><input id="fnName" placeholder="Name, z. B. BRUTTO"><button data-a="mkfn">Diagramm → Funktion</button><p>Benannte Eingaben werden zu Parametern, die Ausgabe zum Rückgabewert.</p>';
+      h = `<div class="inspector-overview"><span class="eyebrow">Diagramm</span><h2>${esc(t.name)}</h2><p>Wähle einen Baustein aus, um seine Werte und Verbindungen anzusehen.</p></div>`;
+      h += '<div class="inspector-steps"><div><b>1</b><span>Eingaben hinzufügen</span></div><div><b>2</b><span>Bausteine verbinden</span></div><div><b>3</b><span>Ergebnis ansehen</span></div></div>';
+      h += '<div class="inspector-advanced" data-level="fortgeschritten">';
+      if (t.id === 'main') h += '<h3>Als Funktion speichern</h3><input id="fnName" placeholder="Name, z. B. BRUTTO"><button data-a="mkfn">Diagramm <i class="fa-solid fa-arrow-right-long" aria-hidden="true"></i> Funktion</button><p>Benannte Eingaben werden zu Parametern, die Ausgabe zum Rückgabewert.</p>';
       else h += `<h3>Funktionsname</h3><input data-a="fname" value="${esc(t.name)}"><p>Parameter: ${esc((FN[t.name] ? FN[t.name].params : []).join('; ') || 'keine')}. Die Eingaben stehen von oben nach unten für Argument 1, 2, …</p>`;
       h += '<h3>Termdarstellung</h3>' + (outs.length ? outs.map((o) => `<code>=${esc(strip(termOf(t, o)))}</code>`).join('') : '<p>Füge eine Ausgabe hinzu, um den Term zu sehen.</p>');
-      h += '<h3>Term → Datenflussdiagramm</h3><textarea id="tIn" rows="2" placeholder=\'z. B. =WENN(A1>=50;"ja";"nein")\'></textarea><button class="primary" data-a="conv">In Diagramm umwandeln</button><p>Trenne Argumente mit ; und Dezimalstellen mit ,. Unbekannte Namen werden zu benannten Eingaben.</p>';
+      h += '<h3>Term in Diagramm umwandeln</h3><textarea id="tIn" rows="2" placeholder=\'z. B. =WENN(A1>=50;"ja";"nein")\'></textarea><button class="primary" data-a="conv">Umwandeln</button><p>Argumente mit ; trennen, Dezimalstellen mit , schreiben.</p></div>';
     }
     $('insp').innerHTML = h;
   }
@@ -798,6 +947,12 @@
   /* ---------- Ereignisse ---------- */
   $('palette').addEventListener('click', (e) => {
     const g = e.target.closest('.grp'), it = e.target.closest('.pitem');
+    if (it && e.target.closest('.block-help')) {
+      e.preventDefault();
+      e.stopPropagation();
+      showBlockHelp(it.dataset.t, it.dataset.fn);
+      return;
+    }
     if (g) { hidden.has(g.dataset.g) ? hidden.delete(g.dataset.g) : hidden.add(g.dataset.g); palette(); }
     if (it) {
       const R = VP.getBoundingClientRect(), k = cur().nodes.length % 6 * 20;
@@ -809,6 +964,11 @@
   VP.addEventListener('dragover', (e) => e.preventDefault());
   VP.addEventListener('drop', (e) => { e.preventDefault(); if (dragSpec) { const [x, y] = toWorld(e.clientX, e.clientY); addNode(dragSpec, x - 88, y - 17); dragSpec = null; } });
   $('search').addEventListener('input', palette);
+  document.querySelector('.mode-switch').addEventListener('click', (e) => {
+    const button = e.target.closest('[data-mode]');
+    if (button) setMode(button.dataset.mode);
+  });
+  $('bTryExample').onclick = () => example(0);
 
   VP.addEventListener('pointerdown', (e) => {
     const t = e.target;
@@ -819,7 +979,7 @@
       return;
     }
     if (ptrs.size > 2) return;
-    if (e.button || t.closest('.runbar,.legend,.zoom')) return;
+    if (e.button || t.closest('.runbar,.legend,.zoom,.empty')) return;
     const node = t.closest('.node'), id = node && node.dataset.id, cn = cur();
     if (t.closest('.hit')) return select({ k: 'e', id: t.closest('.hit').dataset.e });
     if (t.matches('input')) return select({ k: 'n', id });
@@ -914,11 +1074,15 @@
     sel = null; draw(); fit();
   });
   $('insp').addEventListener('click', (e) => {
-    const a = e.target.dataset.a, t = cur();
+    const a = e.target.closest('[data-a]')?.dataset.a, t = cur();
     if (a === 'del') del();
     else if (a === 'open') { const x = S.tabs.find((q) => q.name === byId(t, sel.id).fn); if (x) { S.active = x.id; sel = null; draw(); fit(); } }
     else if (a === 'conv') convert($('tIn').value);
     else if (a === 'mkfn') { const n = validName($('fnName').value); if (n) newFn(n, t); }
+    else if (a === 'help' && sel && sel.k === 'n') {
+      const selected = byId(t, sel.id);
+      showBlockHelp(selected.type === 'fn' ? null : selected.type, selected.type === 'fn' ? selected.fn : null);
+    }
   });
   $('insp').addEventListener('change', (e) => {
     const a = e.target.dataset.a, t = cur();
@@ -1004,6 +1168,24 @@
   $('tSide').onclick = () => setSidebarHidden('left', !document.body.classList.contains('hide-side'));
   $('tInsp').onclick = () => setSidebarHidden('right', !document.body.classList.contains('hide-insp'));
   updateSidebarRanges();
+  const compactPanels = window.matchMedia('(max-width: 760px)');
+  let previousPanelState = null;
+  const updateCompactPanels = () => {
+    if (compactPanels.matches && !previousPanelState) {
+      previousPanelState = {
+        left: document.body.classList.contains('hide-side'),
+        right: document.body.classList.contains('hide-insp'),
+      };
+      setSidebarHidden('left', true);
+      setSidebarHidden('right', true);
+    } else if (!compactPanels.matches && previousPanelState) {
+      setSidebarHidden('left', previousPanelState.left);
+      setSidebarHidden('right', previousPanelState.right);
+      previousPanelState = null;
+    }
+  };
+  updateCompactPanels();
+  compactPanels.addEventListener('change', updateCompactPanels);
   window.addEventListener('resize', updateSidebarRanges);
   $('zIn').onclick = () => { const r = VP.getBoundingClientRect(); zoomAt(1.2, r.left + r.width / 2, r.top + r.height / 2); };
   $('zOut').onclick = () => { const r = VP.getBoundingClientRect(); zoomAt(1 / 1.2, r.left + r.width / 2, r.top + r.height / 2); };
@@ -1105,7 +1287,7 @@
     });
   });
   $('bPdf').onclick = exportPdf;
-  $('bHelp').onclick = () => noticeDialog('Hilfe', '• Baustein links anklicken oder ins Diagramm ziehen\n• Vom rechten Punkt eines Bausteins zum linken Punkt eines anderen ziehen\n• Hintergrund ziehen = verschieben, Mausrad = zoomen\n• Die Pfeil-Schaltflächen blenden die Seitenleisten ein/aus; Trennstege ziehen oder fokussieren und mit den Pfeiltasten in der Breite anpassen\n• Entf löscht, Strg+Z / Strg+Y macht rückgängig / wiederholt\n• „+ Funktion“ legt eine eigene Funktion an; Eingaben = Parameter, Ausgabe = Ergebnis\n• Tabelle unten: Formeln mit = (z. B. =SUMME(A1:A3)); Tabellenimport über „Importieren“\n• „Farben“ wählt zwischen hellen und dunklen Farbschemas\n• Design „DIN 66001“ (Auswahl oben): genormte Sinnbilder, Ablauf von oben nach unten, ein Ausgang je Sinnbild (Verteiler werden automatisch eingefügt)\n• PDF: exportiert das aktuelle Diagramm als Vektor-PDF (A4 quer)\n• Alles wird automatisch im Browser gespeichert; Speichern/Importieren nutzt Datenfluss-Dateien.');
+  $('bHelp').onclick = () => noticeDialog('Hilfe', '• Arbeitsmodus oben wählen: Einfach für den Einstieg, Fortgeschritten für Tabelle und eigene Funktionen, Erweitert für Import, PDF und DIN-Design\n• Baustein links anklicken oder ins Diagramm ziehen\n• Vom rechten Punkt eines Bausteins zum linken Punkt eines anderen ziehen\n• Hintergrund ziehen = verschieben, Mausrad = zoomen\n• Die Pfeil-Schaltflächen blenden die Seitenleisten ein/aus\n• Entf löscht, Strg+Z / Strg+Y macht rückgängig / wiederholt\n• „+ Funktion“ legt im Modus Fortgeschritten eine eigene Funktion an; Eingaben = Parameter, Ausgabe = Ergebnis\n• Tabelle & Formeln lässt sich im Modus Fortgeschritten unter der Arbeitsfläche aufklappen\n• „Farben“ wählt zwischen hellen und dunklen Farbschemas\n• Alles wird automatisch im Browser gespeichert; Export/Import nutzt Datenfluss-Dateien.');
 
   /* ---------- Tabelle ---------- */
   let g = '<tr><th></th>' + Array.from({ length: COLS }, (_, c) => `<th>${colL(c + 1)}</th>`).join('') + '</tr>';
@@ -1320,9 +1502,11 @@
   $('bCellGraph').onclick = () => { const v = $('fx').value; v[0] === '=' ? convert(v) : say('Die Zelle enthält keine Formel (beginnt mit =)'); };
 
   /* ---------- Start ---------- */
+  let startupMode = 'einfach';
   try {
     const th = localStorage.getItem('dfw.theme');
     document.documentElement.dataset.theme = ({ dark: 'dark-blue', light: 'light-blue' })[th] || th || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark-blue' : 'light-blue');
+    startupMode = localStorage.getItem(MODE_LS) || startupMode;
     currentProjectId = localStorage.getItem(PROJECT_ID_LS) || currentProjectId;
     const raw = localStorage.getItem(LS);
     if (raw) load(JSON.parse(raw));
@@ -1330,5 +1514,5 @@
   try { renderProjectsList(); } catch (e) { say('Projektliste konnte nicht geladen werden: ' + e.message); }
   window.addEventListener('beforeunload', save);
   window.addEventListener('resize', later);
-  syncFns(); palette(); draw(); pick('A1');
+  syncFns(); setMode(startupMode, false); draw(); pick('A1');
 })();
