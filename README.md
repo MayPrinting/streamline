@@ -1,3 +1,4 @@
+<img src="/img/logo.png" width="100p" height="auto">
 <a href="https://mayprinting.github.io/streamline/">Streamline Web</a>
 <p>Vielen Dank an
 <a href="https://www.github.com/Makeduino">@Makeduino</a> 
