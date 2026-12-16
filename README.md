@@ -20,12 +20,12 @@ Eine Web-App, mit der sich Formeln und Berechnungen als **Datenflussdiagramm** z
 - **Term ⇄ Diagramm:** Formeln wie `=WENN(A1>=50;"ja";"nein")` in ein Diagramm umwandeln; das Diagramm zeigt außerdem seine Termdarstellung.
 - **Eigene Funktionen:** Ein Diagramm als Funktion speichern (Eingaben = Parameter, Ausgabe = Rückgabewert) und in anderen Diagrammen verwenden – auch rekursiv.
 - **Datenfluss-Animation:** Kleine Punkte fahren in zeitlich sinnvoller Reihenfolge über die Linien und zeigen den gerade transportierten Wert. Die Animation lässt sich starten, schrittweise fortsetzen und stoppen; Werte auf den Verbindungen sind ein- und ausblendbar, die Geschwindigkeit ist einstellbar.
-- **Automatisches Aufräumen:** Richtet Bausteine anhand ihrer Abhängigkeiten vertikal von Eingabe zu Ausgabe aus und zentriert verbundene Verzweigungen.
+- **Automatisches Aufräumen:** Richtet Bausteine anhand ihrer Abhängigkeiten vertikal von Eingabe zu Ausgabe aus und zentriert verbundene Verzweigungen. Im Einfach-Modus werden überlappende Bausteine automatisch neu angeordnet.
 - **Eigenschaftenleiste:** Eingaben, Zellbezüge und Bereiche lassen sich gesammelt in der rechten Seitenleiste bearbeiten. Ausgaben und berechnete Ergebnisse werden dort ebenfalls angezeigt.
 - **Funktionstest:** Eigene Funktionen lassen sich direkt im Funktionsdiagramm mit frei eingegebenen Parameterwerten testen; Testwerte ändern das Diagramm nicht.
-- **Canvas:** Verbindungen laufen im Standarddesign von oben nach unten. Ab Fortgeschritten zeigen Eingänge zusätzliche Beschriftungen; `WENN` wird als Schalter dargestellt.
+- **Canvas:** Verbindungen laufen im Standarddesign von oben nach unten. Ab Fortgeschritten zeigen Eingänge zusätzliche Beschriftungen und `WENN` den aktiven Zweig als Schalter.
 - **Bildexport:** SVG-Vektorgrafik, PNG-Bild und PDF sind zusammen im Menü **Exportieren** verfügbar. Die Darstellung bleibt unabhängig vom Arbeitsmodus erreichbar.
-- **Projektverwaltung:** Rückgängig/Wiederholen, automatisches Speichern im Browser, Speichern/Importieren als Datenfluss-Datei, Tabellenimport aus XLSX und CSV/TSV, Beispiele.
+- **Projektverwaltung:** Rückgängig/Wiederholen, automatisches Speichern im Browser, Export/Import als Projektdatei (.json), Tabellenimport aus XLSX und CSV/TSV, Beispiele.
 - **Bedienoberfläche:** Die Seitenleisten lassen sich ausblenden und über die Trennstege in der Breite anpassen. Die Ausführen-Leiste sitzt direkt am Diagramm.
 - **Funktionssuche:** Die Suchleiste bleibt beim Scrollen der Funktionspalette sichtbar.
 - **Arbeitsmodi:** Die Modi beeinflussen ausschließlich Funktionsauswahl und Tabelle. Einfach zeigt die gebräuchlichsten Funktionen, Fortgeschritten ergänzt die Funktionsbibliothek und Tabelle, Erweitert schaltet zusätzlich Datums- und Suchfunktionen frei. Alle übrigen Werkzeuge bleiben in jedem Modus verfügbar.
@@ -62,9 +62,9 @@ Berechnete Werte erscheinen als Kommentar (offene Klammer) neben dem Sinnbild.
 
 ## Export
 
-Über **Exportieren** werden das aktuelle Diagramm als SVG-Vektorgrafik, PNG-Bild oder PDF exportiert. Der PNG-Export wird lokal aus der SVG-Darstellung erstellt.
+Über **Exportieren** werden das aktuelle Diagramm als SVG-Vektorgrafik, PNG-Bild oder PDF exportiert. Der PNG-Export wird lokal aus der SVG-Darstellung erstellt. **Projektdatei (.json)** speichert das vollständige Projekt einschließlich aller Diagramme und eigenen Funktionen.
 
-Im DIN-Design enthält das Vektor-PDF einen Zeichnungsrahmen mit Heftrand und Schriftfeld (Benennung, Datum, Blatt); der Druck erfolgt immer schwarz auf weiß. Über **JSON** wird das Projekt als Datenfluss-Datei gespeichert.
+Im DIN-Design enthält das Vektor-PDF einen Zeichnungsrahmen mit Heftrand und Schriftfeld (Benennung, Datum, Blatt); der Druck erfolgt immer schwarz auf weiß.
 
 ## Starten
 
@@ -94,7 +94,7 @@ Der Modus lässt sich jederzeit oben wechseln und wird im Browser gespeichert. E
 | --- | --- |
 | Baustein hinzufügen | In der Palette anklicken oder ins Diagramm ziehen |
 | Verbinden | Vom rechten bzw. unteren Ausgangspunkt zum Eingangspunkt eines anderen Bausteins ziehen |
-| Verschieben / Zoomen | Hintergrund ziehen, Mausrad oder Pinch |
+| Verschieben / Zoomen | Hintergrund ziehen, Mausrad oder Pinch; die Zeichenfläche läuft transparent unter der Diagrammleiste weiter |
 | Löschen | `Entf` |
 | Rückgängig / Wiederholen | `Strg+Z` / `Strg+Y` |
 | Formel in der Tabelle | Zelle auswählen, in der Formelzeile mit `=` beginnen |

@@ -132,14 +132,15 @@
     INDEX: '=INDEX(A1:B3;2;1)', ZEILEN: '=ZEILEN(A1:A3)', SVERWEIS: '=SVERWEIS("A";A1:B3;2)',
   };
   const COLS = 26, ROWS = 50, NW = 176;
-  let S = fresh(), sel = null, LAST = {}, CC = {}, depth = 0, drag = null, dragSpec = null;
+  let S = fresh(), sel = null, LAST = {}, CC = {}, depth = 0, drag = null, dragSpec = null, fitAfterAutoTidy = false;
   let undo = [], redo = [], typing = false, saveT = 0, SC = 'A1', fnSig = '', currentProjectId = uid();
   const hidden = new Set(), ptrs = new Map(), testValues = {};
   let showVals = true, RUN = null;
   const getMode = () => document.body.dataset.mode || 'einfach';
   const cur = () => S.tabs.find((t) => t.id === S.active) || S.tabs[0];
   const byId = (t, id) => t.nodes.find((n) => n.id === id);
-  const say = (m) => { $('msg').textContent = m; clearTimeout(say.t); say.t = setTimeout(() => ($('msg').textContent = ''), 4000); };
+  const positionMessage = () => { $('msg').style.top = `${Math.ceil(document.querySelector('.bar').getBoundingClientRect().bottom + 12)}px`; };
+  const say = (m) => { $('msg').textContent = m; positionMessage(); clearTimeout(say.t); say.t = setTimeout(() => ($('msg').textContent = ''), 4000); };
   function showAppDialog({ mode = 'notice', title, message, acceptLabel = 'OK', fieldLabel = '', placeholder = '', value = '' }) {
     return new Promise((resolve) => {
       const dialog = $('appDialog'), inputWrap = $('appDialogInputWrap'), input = $('appDialogInput');
@@ -399,7 +400,8 @@
   const strip = (s) => (s[0] === '(' && s.endsWith(')') && !s.slice(1, -1).includes('(') ? s.slice(1, -1) : s);
   const hgt = (t, n) => n.type === 'input' || n.type === 'const' ? 70
     : n.type === 'cell' || n.type === 'range' ? 94
-      : 38 + 24 * (portN(t, n) + 1);
+      : n.type === 'fn' && n.fn === 'WENN' ? 38 + 28 * portN(t, n) + (getMode() === 'einfach' ? 24 : 48)
+        : 38 + 24 * (portN(t, n) + 1);
   function tidy(t) {
     if (din()) {
       const L = {};
@@ -458,7 +460,7 @@
   /* ---------- Normdesign (DIN 66001) ---------- */
   const din = () => S.style === 'din';
   const DW = 176, DH = 72, DG = 8, DV = 56; // einheitliche Sinnbildgröße, Raster, vertikaler Abstand
-  const sw = (n) => (din() ? (n.type === 'split' ? 40 : DW) : NW);
+  const sw = (n) => (din() ? (n.type === 'split' ? 40 : DW) : n.type === 'fn' && n.fn === 'WENN' ? 240 : NW);
   const sh = (t, n) => (din() ? (n.type === 'split' ? 40 : DH) : hgt(t, n));
   const snp = (v) => (din() ? Math.round(v / DG) * DG : Math.round(v));
   const outPt = (t, n) => [n.x + sw(n) / 2, n.y + sh(t, n)];
@@ -470,6 +472,18 @@
     return [n.x + (w * (i + 1)) / (portN(t, n) + 1), n.y];
   };
   const rc = (t, n) => [n.x, n.y, n.x + sw(n), n.y + sh(t, n)];
+  const hasOverlaps = (t) => t.nodes.some((a, i) => {
+    const [al, at, ar, ab] = rc(t, a);
+    return t.nodes.slice(i + 1).some((b) => {
+      const [bl, bt, br, bb] = rc(t, b);
+      return al < br && ar > bl && at < bb && ab > bt;
+    });
+  });
+  const tidyIfOverlapping = (t) => {
+    if (!hasOverlaps(t)) return false;
+    tidy(t);
+    return true;
+  };
   const vHit = (t, x, ya, yb, sk) => t.nodes.some((n) => { if (sk.includes(n)) return false; const [l, tp, r, bt] = rc(t, n); return x > l - 8 && x < r + 8 && Math.max(ya, yb) > tp - 4 && Math.min(ya, yb) < bt + 4; });
   const hHit = (t, y, xa, xb, sk) => t.nodes.some((n) => { if (sk.includes(n)) return false; const [l, tp, r, bt] = rc(t, n); return y > tp - 4 && y < bt + 4 && Math.max(xa, xb) > l - 8 && Math.min(xa, xb) < r + 8; });
   /* Rechtwinklige Ablauflinie: direkt zwischen zwei Zeilen, sonst über eine freie senkrechte Bahn neben den Sinnbildern. */
@@ -600,16 +614,43 @@
         path(P([[0, 0], [w, 0], [w, h], [0, h]]), 1, 'B');
         if (D && FN[n.fn] && FN[n.fn].cat === CF) { path(P([[10, 0], [10, h]]), 0, 'S'); path(P([[w - 10, 0], [w - 10, h]]), 0, 'S'); }
       }
+      if (!D && n.type === 'fn' && n.fn === 'WENN' && getMode() !== 'einfach') {
+        const L = switchLayout(w, h), edge = t.edges.find((item) => item.to === n.id && item.port === 0);
+        const condition = edge && LAST[edge.from], active = condition && !condition.e ? (condition.v ? 1 : 2) : 0;
+        o.push('0.5 G 1.5 w');
+        path(P([[L.a, L.inputStart], [L.a, L.conditionEnd]]), 0, 'S');
+        path(P([[L.b, L.inputStart], [L.b, L.branchY]]), 0, 'S');
+        path(P([[L.c, L.inputStart], [L.c, L.branchY]]), 0, 'S');
+        path(P([[L.b, L.outputY], [L.b, h]]), 0, 'S');
+        if (active) {
+          o.push('0 G 2.5 w');
+          path(P(active === 1 ? [[L.b, L.outputY], [L.b, L.branchY]] : [[L.b, L.outputY], [L.c, L.branchY]]), 0, 'S');
+        }
+        o.push('1 g 0.5 G 1.5 w');
+        circ(...m(n.x + L.b, n.y + L.branchY), 4 * s);
+        circ(...m(n.x + L.c, n.y + L.branchY), 4 * s);
+        o.push('0 g 0 G');
+        circ(...m(n.x + L.b, n.y + L.outputY), 5 * s);
+        if (condition) txt(...m(n.x + L.a, n.y + h - 30), condition.e || fmt(condition.v), 7 * s, 1);
+        o.push('0 G 0 g');
+      }
       o.push('0 g');
       if (n.type === 'split') return;
       const v = n.type === 'input' || n.type === 'const' ? n.val : n.type === 'cell' || n.type === 'range' ? n.ref : null;
       wrap(v != null ? `${dtitle(t, n)}: ${v}` : dtitle(t, n), DW - 44, 12).forEach((ln, i, A) => {
-        const [cx, cy] = m(n.x + w / 2, n.y + h / 2 + (i - (A.length - 1) / 2) * 14 + 4);
+        const titleY = !D && n.type === 'fn' && n.fn === 'WENN' && getMode() !== 'einfach' ? 22 : h / 2 + 4;
+        const [cx, cy] = m(n.x + w / 2, n.y + titleY + (i - (A.length - 1) / 2) * 14);
         txt(cx, cy, ln, 12 * s, 1);
       });
       if (D && n.fn === 'WENN') {
         const j = inPt(t, n, 1), q = inPt(t, n, 2);
         txt(...m(j[0] - 14, j[1] - 3), 'ja', 8 * s, 1); txt(...m(q[0] + 16, q[1] - 3), 'nein', 8 * s, 1);
+      }
+      if (!D && n.fn === 'WENN' && getMode() !== 'einfach') {
+        for (let i = 0; i < portN(t, n); i++) {
+          const [px] = inPt(t, n, i);
+          txt(...m(px, n.y - 7), plabel(FN[n.fn], n, i), 8 * s, 1);
+        }
       }
     });
     const stream = o.join('\n');
@@ -692,18 +733,20 @@
         blocks += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${radius}" fill="${color}" fill-opacity=".08"/>`;
         blocks += text(middle, y + 23, dtitle(t, n), 12, color, 'font-weight="700"');
         if (n.fn === 'WENN' && getMode() !== 'einfach') {
-          const a = inPt(t, n, 0), yes = inPt(t, n, 1), no = inPt(t, n, 2);
-          const conditionEdge = t.edges.find((edge) => edge.to === n.id && edge.port === 0);
+          const L = switchLayout(w, h), conditionEdge = t.edges.find((edge) => edge.to === n.id && edge.port === 0);
           const condition = conditionEdge && LAST[conditionEdge.from];
           const active = condition && !condition.e ? (condition.v ? 1 : 2) : 0;
-          const switchY = y + 62, switchOut = y + h - 16;
-          blocks += `<path d="M${a[0]} ${a[1]}V${y + h - 34}M${yes[0]} ${yes[1]}V${switchY}M${no[0]} ${no[1]}V${switchY}M${middle} ${switchOut}V${switchY}" fill="none" stroke="${colors.muted}" stroke-width="2"/>`;
+          const pathColor = colors.muted;
+          blocks += `<path d="M${x + L.a} ${y + L.inputStart}V${y + L.conditionEnd}M${x + L.b} ${y + L.inputStart}V${y + L.branchY}M${x + L.c} ${y + L.inputStart}V${y + L.branchY}M${x + L.b} ${y + L.outputY}V${y + h}" fill="none" stroke="${pathColor}" stroke-width="2"/>`;
           if (active) {
-            const branch = active === 1 ? yes : no;
-            blocks += `<path d="M${middle} ${switchOut}V${switchY}L${branch[0]} ${switchY}" fill="none" stroke="${colors.text}" stroke-width="3.5" stroke-linecap="round"/>`;
+            const branchX = active === 1 ? x + L.b : x + L.c;
+            blocks += `<path d="M${x + L.b} ${y + L.outputY}L${branchX} ${y + L.branchY}" fill="none" stroke="${colors.text}" stroke-width="3.5" stroke-linecap="round"/>`;
           }
-          blocks += `<circle cx="${yes[0]}" cy="${switchY}" r="4" fill="${active === 1 ? colors.text : fill}" stroke="${active === 1 ? colors.text : colors.muted}" stroke-width="2"/><circle cx="${no[0]}" cy="${switchY}" r="4" fill="${active === 2 ? colors.text : fill}" stroke="${active === 2 ? colors.text : colors.muted}" stroke-width="2"/>`;
-          if (condition) blocks += text(a[0], y + h - 18, condition.e ? condition.e : fmt(condition.v), 10, colors.text);
+          blocks += `<circle cx="${x + L.b}" cy="${y + L.branchY}" r="4" fill="${active === 1 ? colors.text : fill}" stroke="${active === 1 ? colors.text : pathColor}" stroke-width="2"/><circle cx="${x + L.c}" cy="${y + L.branchY}" r="4" fill="${active === 2 ? colors.text : fill}" stroke="${active === 2 ? colors.text : pathColor}" stroke-width="2"/><circle cx="${x + L.b}" cy="${y + L.outputY}" r="5" fill="${colors.text}"/>`;
+          if (condition) {
+            const label = String(condition.e || fmt(condition.v)).slice(0, 10), chipWidth = Math.max(32, label.length * 6 + 12);
+            blocks += `<rect x="${x + L.a - chipWidth / 2}" y="${y + h - 36}" width="${chipWidth}" height="16" rx="8" fill="${colors.text}"/>${text(x + L.a, y + h - 25, label, 9, fill)}`;
+          }
         }
         if (getMode() !== 'einfach') {
           for (let i = 0; i < portN(t, n); i++) {
@@ -837,6 +880,7 @@
     S.name = name || S.name;
     currentProjectId = uid();
     localStorage.setItem(PROJECT_ID_LS, currentProjectId);
+    if (getMode() === 'einfach' && tidyIfOverlapping(cur())) say('Überlappende Bausteine wurden im Einfach-Modus angeordnet.');
   }
   function switchProject(id) {
     const target = archivedProjects().find((project) => project.id === id);
@@ -844,6 +888,7 @@
     archiveCurrentProject();
     load(target.state);
     currentProjectId = target.id;
+    if (getMode() === 'einfach' && tidyIfOverlapping(cur())) say('Überlappende Bausteine wurden im Einfach-Modus angeordnet.');
     localStorage.setItem(PROJECTS_LS, JSON.stringify(archivedProjects().filter((project) => project.id !== id)));
     localStorage.setItem(PROJECT_ID_LS, currentProjectId);
     save(); draw(); fit(); renderProjectsList();
@@ -925,9 +970,21 @@
     });
     document.querySelector('.mode-options').style.setProperty('--mode-offset', MODE_OFFSETS[mode]);
     $('modeDescription').textContent = MODE_INFO[mode];
+    if (mode === 'einfach') {
+      const overlapping = S.tabs.filter((tab) => hasOverlaps(tab));
+      if (overlapping.length) {
+        if (persist) push();
+        overlapping.forEach((tab) => tidy(tab));
+        fitAfterAutoTidy = true;
+        say('Überlappende Bausteine wurden im Einfach-Modus angeordnet.');
+      }
+    }
     palette();
     inspect();
-    if (W.childElementCount) draw();
+    if (W.childElementCount) {
+      draw();
+      if (fitAfterAutoTidy) { fit(); fitAfterAutoTidy = false; }
+    }
     if (persist) {
       try { localStorage.setItem(MODE_LS, mode); }
       catch (error) { say('Der Arbeitsmodus konnte nicht gespeichert werden: ' + error.message); }
@@ -941,9 +998,13 @@
     : n.fn === 'WENN' ? ['Bedingung', 'dann', 'sonst'][i]
       : /^(AUF|AB)?RUNDEN$/.test(n.fn) ? ['Zahl', 'Stellen'][i]
         : f && f.max > 2 ? `Zahl ${i + 1}` : `Eingang ${i + 1}`);
+  const switchLayout = (w, h) => ({
+    a: w / 6, b: w / 2, c: (5 * w) / 6,
+    inputStart: 38, branchY: 78, conditionEnd: h - 44, outputY: h - 24,
+  });
   const wsw = (w, h) => {
-    const a = w / 6, b = w / 2, c = 5 * w / 6, y = 62, p = h - 16;
-    return `<svg class="logic-switch" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><line class="condition-line" x1="${a}" y1="0" x2="${a}" y2="${h - 34}"/><line class="selector-line yes" x1="${b}" y1="0" x2="${b}" y2="${y}"/><line class="selector-line no" x1="${c}" y1="0" x2="${c}" y2="${y}"/><line class="active-line yes" x1="${b}" y1="${p}" x2="${b}" y2="${y}"/><line class="active-line no" x1="${b}" y1="${p}" x2="${c}" y2="${y}"/><line class="output-line" x1="${b}" y1="${p}" x2="${b}" y2="${h}"/><circle class="selector yes" cx="${b}" cy="${y}" r="4"/><circle class="selector no" cx="${c}" cy="${y}" r="4"/><circle class="switch-point" cx="${b}" cy="${p}" r="5"/></svg><span class="switch-value" style="left:${a}px;top:${h - 30}px"></span>`;
+    const { a, b, c, inputStart, branchY, conditionEnd, outputY } = switchLayout(w, h);
+    return `<svg class="logic-switch" viewBox="0 0 ${w} ${h}" aria-hidden="true"><line class="condition-line" x1="${a}" y1="${inputStart}" x2="${a}" y2="${conditionEnd}"/><line class="selector-line yes" x1="${b}" y1="${inputStart}" x2="${b}" y2="${branchY}"/><line class="selector-line no" x1="${c}" y1="${inputStart}" x2="${c}" y2="${branchY}"/><line class="active-line yes" x1="${b}" y1="${outputY}" x2="${b}" y2="${branchY}"/><line class="active-line no" x1="${b}" y1="${outputY}" x2="${c}" y2="${branchY}"/><line class="output-line" x1="${b}" y1="${outputY}" x2="${b}" y2="${h}"/><circle class="selector yes" cx="${b}" cy="${branchY}" r="4"/><circle class="selector no" cx="${c}" cy="${branchY}" r="4"/><circle class="switch-point" cx="${b}" cy="${outputY}" r="5"/></svg><span class="switch-value" style="left:${a}px;top:${h - 32}px"></span>`;
   };
   function nodeHtml(t, n) {
     if (din()) return dinHtml(t, n);
@@ -966,7 +1027,7 @@
     }
     if (n.type !== 'output') ports += `<i class="port out" style="left:${sw(n) / 2 - 7}px;top:${sh(t, n) - 7}px"></i>`;
     const switchHtml = n.type === 'fn' && n.fn === 'WENN' && getMode() !== 'einfach' ? wsw(sw(n), sh(t, n)) : '';
-    const classes = ['node', n.type === 'fn' ? 'fn-node' : '', switchHtml ? 'has-switch' : ''].filter(Boolean).join(' ');
+    const classes = ['node', n.type === 'fn' ? 'fn-node' : '', n.fn === 'WENN' ? 'if-node' : '', switchHtml ? 'has-switch' : ''].filter(Boolean).join(' ');
     return `<div class="${classes}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px;width:${sw(n)}px;height:${sh(t, n)}px"><div class="nhead"><span class="ico k-${kind}">${esc(ico)}</span><span class="ttl">${esc(ttl)}</span></div>${switchHtml}${rows}${ports}</div>`;
   }
   function drawEdges(tmp) {
@@ -1002,8 +1063,7 @@
       if (n && switchSvg) {
         const conditionEdge = t.edges.find((edge) => edge.to === n.id && edge.port === 0);
         const condition = conditionEdge && LAST[conditionEdge.from];
-        const active = condition && !condition.e ? (condition.v ? 1 : 2) : 0;
-        switchSvg.dataset.active = active;
+        switchSvg.dataset.active = condition && !condition.e ? (condition.v ? 1 : 2) : 0;
         const value = el.querySelector('.switch-value');
         if (value) value.textContent = condition ? (condition.e || fmt(condition.v)) : '';
       }
@@ -1099,7 +1159,7 @@
     $('name').value = S.name;
     const design = S.style || 'std';
     document.body.classList.toggle('din', din());
-    $('dsn').querySelector('.menu-label').textContent = design === 'din' ? 'Design: DIN 66001' : 'Design: Standard';
+    $('dsn').querySelector('.menu-label').textContent = 'Design';
     $('dsn').querySelectorAll('[data-design]').forEach((option) => option.setAttribute('aria-pressed', String(option.dataset.design === design)));
     tabs();
     W.querySelectorAll('.node').forEach((e) => e.remove());
@@ -1121,9 +1181,13 @@
     if (n.type === 'input' || n.type === 'const') n.val = '0';
     if (n.type === 'cell') n.ref = SC;
     if (n.type === 'range') n.ref = 'A1:A3';
-    cur().nodes.push(n);
+    const t = cur();
+    t.nodes.push(n);
+    const autoTidied = getMode() === 'einfach' && tidyIfOverlapping(t);
+    if (autoTidied) say('Überlappende Bausteine wurden im Einfach-Modus angeordnet.');
     sel = { k: 'n', id: n.id };
     draw();
+    if (autoTidied) fit();
   }
   function del() {
     if (!sel) return;
@@ -1329,7 +1393,11 @@
         if (din() && dinFix(t)) say('DIN 66001: Ein Ausgang je Sinnbild, Ablauf von oben nach unten – Diagramm angepasst');
         draw();
       } else drawEdges();
-    } else if (d.k === 'node') { if (din() && dinFix(cur())) { say('DIN 66001: Ein Ausgang je Sinnbild, Ablauf von oben nach unten – Diagramm angepasst'); draw(); } else refresh(); }
+    } else if (d.k === 'node') {
+      if (din() && dinFix(cur())) { say('DIN 66001: Ein Ausgang je Sinnbild, Ablauf von oben nach unten – Diagramm angepasst'); draw(); }
+      else if (getMode() === 'einfach' && tidyIfOverlapping(cur())) { say('Überlappende Bausteine wurden im Einfach-Modus angeordnet.'); draw(); fit(); }
+      else refresh();
+    }
   });
   VP.addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY); }, { passive: false });
   W.addEventListener('input', (e) => {
@@ -1537,7 +1605,7 @@
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify({ dfw: 1, ...S }, null, 2)], { type: 'application/json' }));
     a.download = S.name.replace(/[^\wÄÖÜäöüß-]+/g, '_') + '.json';
-    a.click(); URL.revokeObjectURL(a.href); say('Exportiert');
+    a.click(); URL.revokeObjectURL(a.href); say('Projektdatei exportiert');
   };
   document.querySelector('.import-menu').addEventListener('click', (e) => {
     const button = e.target.closest('[data-import]');
@@ -1564,12 +1632,12 @@
     } catch (x) { say('Importfehler: ' + x.message); }
     finally { e.target.value = ''; }
   };
-  $('examples').querySelector('.menu-list').innerHTML = EX.map((x, i) => `<button type="button" data-example="${i}">${esc(x.n)}</button>`).join('');
+  $('examples').querySelector('.sub-list').innerHTML = EX.map((x, i) => `<button type="button" data-example="${i}">${esc(x.n)}</button>`).join('');
   $('examples').addEventListener('click', (e) => {
     const option = e.target.closest('[data-example]');
     if (!option) return;
     $('examples').open = false;
-    $('examples').querySelector('.menu-label').textContent = 'Beispiele…';
+    document.querySelector('.import-menu').open = false;
     example(+option.dataset.example);
   });
   document.querySelector('.theme-menu').addEventListener('click', (e) => {
@@ -1577,6 +1645,9 @@
     if (!button) return;
     const theme = button.dataset.themeChoice;
     document.documentElement.dataset.theme = theme;
+    document.querySelectorAll('[data-theme-choice]').forEach((choice) => {
+      choice.setAttribute('aria-pressed', String(choice.dataset.themeChoice === theme));
+    });
     try { localStorage.setItem('dfw.theme', theme); } catch (x) { /* ignorieren */ }
     document.querySelector('.theme-menu').open = false;
   });
@@ -1596,11 +1667,11 @@
     });
   });
   $('bPdf').onclick = exportPdf;
+  document.querySelector('.export-menu').addEventListener('click', (e) => {
+    if (e.target.closest('#bSave, #bSvg, #bPng, #bPdf')) document.querySelector('.export-menu').open = false;
+  });
   $('bSvg').onclick = () => exportImage('svg');
   $('bPng').onclick = () => exportImage('png');
-  document.querySelector('.export-menu').addEventListener('click', (e) => {
-    if (e.target.closest('#bSvg, #bPng, #bPdf')) document.querySelector('.export-menu').open = false;
-  });
   $('bHelp').onclick = () => noticeDialog('Hilfe', '• Arbeitsmodus oben wählen: Einfach zeigt die wichtigsten Funktionen, Fortgeschritten ergänzt die Funktionsbibliothek und Tabelle, Erweitert zeigt zusätzlich Datums- und Suchfunktionen\n• Der Modus verändert nur die verfügbaren Funktionen und die Tabelle; alle anderen Werkzeuge bleiben erreichbar\n• Baustein links anklicken oder ins Diagramm ziehen; die Funktionssuche bleibt beim Scrollen der Liste sichtbar\n• Vom rechten Punkt eines Bausteins zum linken Punkt eines anderen ziehen\n• Hintergrund ziehen = verschieben, Mausrad = zoomen\n• Die Pfeil-Schaltflächen blenden die Seitenleisten ein/aus\n• Entf löscht, Strg+Z / Strg+Y macht rückgängig / wiederholt\n• „+ Funktion“ erstellt eine eigene Funktion; Eingaben = Parameter, Ausgabe = Ergebnis\n• INTEGRAL("x^2";0;1;100) nähert das bestimmte Integral numerisch an; alternativ Messwerte aus einem Tabellenbereich integrieren\n• „Farben“ bietet sechs Akzentfarben, jeweils hell und dunkel\n• Alles wird automatisch im Browser gespeichert; Export/Import nutzt Datenfluss-Dateien.');
 
   /* ---------- Tabelle ---------- */
@@ -1825,8 +1896,13 @@
     const raw = localStorage.getItem(LS);
     if (raw) load(JSON.parse(raw));
   } catch (e) { S = fresh(); }
+  document.querySelectorAll('[data-theme-choice]').forEach((choice) => {
+    choice.setAttribute('aria-pressed', String(choice.dataset.themeChoice === document.documentElement.dataset.theme));
+  });
   try { renderProjectsList(); } catch (e) { say('Projektliste konnte nicht geladen werden: ' + e.message); }
   window.addEventListener('beforeunload', save);
-  window.addEventListener('resize', later);
-  syncFns(); setMode(startupMode, false); draw(); pick('A1');
+  window.addEventListener('resize', () => { later(); if ($('msg').textContent) positionMessage(); });
+  syncFns(); setMode(startupMode, false); draw();
+  if (fitAfterAutoTidy) { fit(); fitAfterAutoTidy = false; }
+  pick('A1');
 })();
