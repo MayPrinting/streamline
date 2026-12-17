@@ -61,7 +61,7 @@
         <button type="button" data-mode="fortgeschritten" aria-pressed="false"><i class="fa-solid fa-sliders" aria-hidden="true"></i>Fortgeschritten</button>
         <button type="button" data-mode="erweitert" aria-pressed="false"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>Erweitert</button>
       </div>
-      <p id="modeDescription">Der übersichtliche Einstieg mit den wichtigsten Bausteinen.</p>
+      <p id="modeDescription">Grundbausteine mit verständlichen Namen und wenig technischen Details.</p>
     </nav>
     <span id="msg" role="status" aria-live="polite"></span>
     <div class="toolbar-group bar-right help-actions">
@@ -110,7 +110,7 @@
       <h2 id="appDialogTitle"></h2>
       <button id="appDialogDismiss" type="button" aria-label="Schließen" title="Schließen"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
     </div>
-    <p id="appDialogMessage" class="app-dialog-message"></p>
+    <div id="appDialogMessage" class="app-dialog-message"></div>
     <label id="appDialogInputWrap" class="app-dialog-field" hidden>
       <span id="appDialogInputLabel"></span>
       <input id="appDialogInput" autocomplete="off">
@@ -126,7 +126,7 @@
       <div><span class="eyebrow">Werkzeuge</span><h2>Bausteine</h2></div>
       <button id="tSide" class="panel-toggle" type="button" aria-label="Bausteinleiste ausblenden" aria-controls="palette" aria-expanded="true" title="Bausteinleiste ausblenden"><i class="fa-solid fa-angles-left" aria-hidden="true"></i></button>
     </div>
-    <p class="panel-copy">Klicke einen Baustein an oder ziehe ihn auf die Arbeitsfläche.</p>
+    <p class="panel-copy">Ziehe einen Baustein aus der Liste auf die Arbeitsfläche.</p>
     <label class="palette-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input id="search" placeholder="Bausteine &amp; Funktionen suchen…" aria-label="Bausteine und Funktionen suchen"></label>
     <div id="palette"></div>
   </aside>
@@ -136,8 +136,8 @@
     <div class="canvas-head">
       <nav id="tabs" class="tabs"></nav>
       <div class="runbar">
-        <button id="bRun" class="primary"><i class="fa-solid fa-play" aria-hidden="true"></i> Ablauf zeigen</button>
-        <button id="bStep" type="button" title="Einen Schritt weiter" aria-label="Einen Schritt weiter"><i class="fa-solid fa-forward-step" aria-hidden="true"></i></button>
+        <button id="bRun" class="primary" title="Datenfluss kontinuierlich abspielen"><i class="fa-solid fa-play" aria-hidden="true"></i> Datenfluss</button>
+        <button id="bStep" type="button" title="Weiter zum nächsten Abschnitt" aria-label="Weiter zum nächsten Abschnitt"><i class="fa-solid fa-forward-step" aria-hidden="true"></i></button>
         <button id="bStop" type="button" title="Animation stoppen" aria-label="Animation stoppen"><i class="fa-solid fa-stop" aria-hidden="true"></i></button>
         <label class="show-values"><input type="checkbox" id="showv" checked>Werte</label>
         <label class="spd" title="Geschwindigkeit der Animation"><i class="fa-solid fa-forward-fast" aria-hidden="true"></i><input id="speed" type="range" min="0.25" max="3" step="0.25" value="1" aria-label="Geschwindigkeit"><span id="spdLbl">1×</span></label>

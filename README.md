@@ -13,23 +13,23 @@ Eine Web-App, mit der sich Formeln und Berechnungen als **Datenflussdiagramm** z
 
 ## Funktionen
 
-- **Diagramm-Editor:** Bausteine aus der Palette anklicken oder per Drag & Drop ins Diagramm ziehen, Ausgänge mit Eingängen verbinden, Bausteine verschieben, Zoomen und Verschieben der Zeichenfläche (Mausrad, Ziehen, auf Touchgeräten Pinch-Zoom).
+- **Diagramm-Editor:** Bausteine aus der Palette per Drag & Drop ins Diagramm ziehen, Ausgänge mit Eingängen verbinden, Bausteine verschieben, vergrößern oder bis zur Mindestgröße zurückskalieren und in der Eigenschaftenleiste einklappen. Im Standarddesign sind Blockrahmen größer und weiter auseinander; Texte und Symbole behalten ihre Größe. Farbe und Rundungen bleiben in allen Schwierigkeitsmodi gleich. Verbindungslinien lassen sich über die Scheren-Schaltfläche trennen.
 - **Live-Auswertung:** Jeder Baustein zeigt sofort sein Ergebnis; Fehler (`#DIV/0!`, `#WERT!` …) werden farbig markiert.
 - **Funktionsbibliothek** mit deutschen Calc-Namen: Rechnen, Mathematik, Vergleich, Logik, Text, Datum und Suche (z. B. `SUMME`, `RUNDEN`, `WENN`, `SVERWEIS`, `LINKS`, `DATUM`).
 - **Integralrechnung:** `INTEGRAL("x^2";0;1;100)` berechnet eine numerische Näherung des bestimmten Integrals mit der Simpson-Regel. Messwertreihen lassen sich mit `INTEGRAL(A1:A5;0,5)` nach der Trapezregel integrieren.
 - **Tabelle:** Kleine Tabellenkalkulation (A–Z, 50 Zeilen) mit Formeln (`=SUMME(A1:A3)`), Zellbezüge und Bereiche lassen sich als Bausteine ins Diagramm übernehmen.
 - **Term ⇄ Diagramm:** Formeln wie `=WENN(A1>=50;"ja";"nein")` in ein Diagramm umwandeln; das Diagramm zeigt außerdem seine Termdarstellung.
 - **Eigene Funktionen:** Ein Diagramm als Funktion speichern (Eingaben = Parameter, Ausgabe = Rückgabewert) und in anderen Diagrammen verwenden – auch rekursiv.
-- **Datenfluss-Animation:** Kleine Punkte fahren in zeitlich sinnvoller Reihenfolge über die Linien und zeigen den gerade transportierten Wert. Die Animation lässt sich starten, schrittweise fortsetzen und stoppen; Werte auf den Verbindungen sind ein- und ausblendbar, die Geschwindigkeit ist einstellbar.
+- **Datenfluss-Animation:** „Datenfluss“ spielt den gesamten Ablauf in einem Zug ab; „Weiter“ teilt ihn in Abschnitte. Kleine Punkte zeigen den transportierten Wert. Die Animation lässt sich stoppen, Werte auf den Verbindungen sind ein- und ausblendbar und die Geschwindigkeit ist einstellbar.
 - **Automatisches Aufräumen:** Richtet Bausteine anhand ihrer Abhängigkeiten vertikal von Eingabe zu Ausgabe aus und zentriert verbundene Verzweigungen. Im Einfach-Modus werden überlappende Bausteine automatisch neu angeordnet.
 - **Eigenschaftenleiste:** Eingaben, Zellbezüge und Bereiche lassen sich gesammelt in der rechten Seitenleiste bearbeiten. Ausgaben und berechnete Ergebnisse werden dort ebenfalls angezeigt.
 - **Funktionstest:** Eigene Funktionen lassen sich direkt im Funktionsdiagramm mit frei eingegebenen Parameterwerten testen; Testwerte ändern das Diagramm nicht.
-- **Canvas:** Verbindungen laufen im Standarddesign von oben nach unten. Ab Fortgeschritten zeigen Eingänge zusätzliche Beschriftungen und `WENN` den aktiven Zweig als Schalter.
+- **Canvas:** Verbindungen laufen im Standarddesign von oben nach unten. Alle Modi zeigen Anschlussbezeichnungen; Einfach nutzt verständliche Bausteinnamen, Erweitert ergänzt Anschlussnummern und Block-IDs. `WENN` hat von Anfang an Anschlüsse für Bedingung, Dann und Sonst.
 - **Bildexport:** SVG-Vektorgrafik, PNG-Bild und PDF sind zusammen im Menü **Exportieren** verfügbar. Die Darstellung bleibt unabhängig vom Arbeitsmodus erreichbar.
 - **Projektverwaltung:** Rückgängig/Wiederholen, automatisches Speichern im Browser, Export/Import als Projektdatei (.json), Tabellenimport aus XLSX und CSV/TSV, Beispiele.
 - **Bedienoberfläche:** Die Seitenleisten lassen sich ausblenden und über die Trennstege in der Breite anpassen. Die Ausführen-Leiste sitzt direkt am Diagramm.
 - **Funktionssuche:** Die Suchleiste bleibt beim Scrollen der Funktionspalette sichtbar.
-- **Arbeitsmodi:** Die Modi beeinflussen ausschließlich Funktionsauswahl und Tabelle. Einfach zeigt die gebräuchlichsten Funktionen, Fortgeschritten ergänzt die Funktionsbibliothek und Tabelle, Erweitert schaltet zusätzlich Datums- und Suchfunktionen frei. Alle übrigen Werkzeuge bleiben in jedem Modus verfügbar.
+- **Arbeitsmodi:** Einfach zeigt die Grundbausteine mit verständlichen Namen. Fortgeschritten ergänzt die Funktionsbibliothek, Tabelle und Anschlussbeschriftungen. Erweitert schaltet zusätzlich Datums- und Suchfunktionen sowie Anschlussnummern und technische Block-IDs frei.
 - **Bausteinhilfe:** Jeder Baustein in der Palette und jeder ausgewählte Diagrammblock bietet eine kurze Erklärung und ein passendes Formelbeispiel.
 - **Dialoge:** Hinweise, Bestätigungen und Texteingaben erscheinen in thematisch passenden In-App-Dialogen.
 - **Farbschemas:** Sechs Akzentfarben (Blau, Violett, Türkis, Grün, Orange und Rosé), jeweils in einer hellen und dunklen Variante.
@@ -47,13 +47,13 @@ Der Tabellenimport verarbeitet XLSX-Dateien lokal im Browser und benötigt keine
 | Eingabe, Ausgabe, Zellbezug, Bereich | Parallelogramm (Ein-/Ausgabe) |
 | Funktion | Rechteck (Operation) |
 | Eigene Funktion | Rechteck mit Doppelstrichen (Unterprogramm) |
-| `WENN` | Raute (Verzweigung) mit „ja“ / „nein“ |
+| `WENN` | Rechteck (bedingte Wertauswahl als Verarbeitungsschritt) |
 | Verteiler | Kreis (Übergangsstelle) |
 
 Erzwungen werden außerdem:
 
 - einheitliche Sinnbildgröße und Einrasten auf einem Raster,
-- rechtwinklige Ablauflinien mit Pfeilspitze, Hauptrichtung von oben nach unten,
+- rechtwinklige Ablauflinien mit Pfeilspitze, Hauptrichtung von oben nach unten; der Router vermeidet Kreuzungen und überlagerte Leitungsstücke,
 - ein Ausgang je Sinnbild (bei mehreren Verbrauchern wird automatisch ein Verteiler eingefügt),
 - automatisches Ausrichten des Diagramms beim Umschalten, beim Umwandeln von Termen und bei Verstößen.
 
@@ -93,7 +93,7 @@ Der Modus lässt sich jederzeit oben wechseln und wird im Browser gespeichert. E
 
 | Aktion | Bedienung |
 | --- | --- |
-| Baustein hinzufügen | In der Palette anklicken oder ins Diagramm ziehen |
+| Baustein hinzufügen | Aus der Palette ins Diagramm ziehen |
 | Verbinden | Vom rechten bzw. unteren Ausgangspunkt zum Eingangspunkt eines anderen Bausteins ziehen |
 | Verschieben / Zoomen | Hintergrund ziehen, Mausrad oder Pinch; die Zeichenfläche läuft transparent unter der Diagrammleiste weiter |
 | Löschen | `Entf` |
