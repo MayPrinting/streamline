@@ -88,7 +88,7 @@
     }
     return (width * total) / 3;
   };
-  def(M, 'INTEGRAL', 2, 4, integral, 'INTEGRAL(f(x); a; b; Schritte) oder INTEGRAL(Werte; Δx)');
+  def(M, 'INTEGRAL', 2, 4, integral, 'INTEGRAL');
   m1('ABS', Math.abs);
   m1('WURZEL', dom(Math.sqrt, (x) => x >= 0));
   m1('EXP', Math.exp);
