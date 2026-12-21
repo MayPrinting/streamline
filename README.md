@@ -17,7 +17,7 @@ Eine Web-App, mit der sich Formeln und Berechnungen als **Datenflussdiagramm** z
 - **Live-Auswertung:** Jeder Baustein zeigt sofort sein Ergebnis; Fehler (`#DIV/0!`, `#WERT!` …) werden farbig markiert.
 - **Funktionsbibliothek** mit deutschen Calc-Namen: Rechnen, Mathematik, Vergleich, Logik, Text, Datum und Suche (z. B. `SUMME`, `RUNDEN`, `WENN`, `SVERWEIS`, `LINKS`, `DATUM`).
 - **Integralrechnung:** `INTEGRAL("x^2";0;1;100)` berechnet eine numerische Näherung des bestimmten Integrals mit der Simpson-Regel. Messwertreihen lassen sich mit `INTEGRAL(A1:A5;0,5)` nach der Trapezregel integrieren.
-- **Tabelle:** Kleine Tabellenkalkulation (A–Z, 50 Zeilen) mit Formeln (`=SUMME(A1:A3)`), Zellbezüge und Bereiche lassen sich als Bausteine ins Diagramm übernehmen.
+- **Tabelle und Diagramm-CLI:** Kleine Tabellenkalkulation (A–Z, 50 Zeilen) mit Formeln (`=SUMME(A1:A3)`); im Erweitert-Modus wahlweise als ausklappbarer Arbeitsbereich. Die CLI erstellt, verbindet, ändert und löscht Bausteine und exportiert das Diagramm.
 - **Term ⇄ Diagramm:** Formeln wie `=WENN(A1>=50;"ja";"nein")` in ein Diagramm umwandeln; das Diagramm zeigt außerdem seine Termdarstellung.
 - **Eigene Funktionen:** Ein Diagramm als Funktion speichern (Eingaben = Parameter, Ausgabe = Rückgabewert) und in anderen Diagrammen verwenden – auch rekursiv.
 - **Datenfluss-Animation:** „Datenfluss“ spielt den gesamten Ablauf in einem Zug ab; „Weiter“ teilt ihn in Abschnitte. Kleine Punkte zeigen den transportierten Wert. Die Animation lässt sich stoppen, Werte auf den Verbindungen sind ein- und ausblendbar und die Geschwindigkeit ist einstellbar.
@@ -29,7 +29,7 @@ Eine Web-App, mit der sich Formeln und Berechnungen als **Datenflussdiagramm** z
 - **Projektverwaltung:** Rückgängig/Wiederholen, automatisches Speichern im Browser, Export/Import als Projektdatei (.json), Tabellenimport aus XLSX und CSV/TSV, Beispiele.
 - **Bedienoberfläche:** Die Seitenleisten lassen sich ausblenden und über die Trennstege in der Breite anpassen. Die Ausführen-Leiste sitzt direkt am Diagramm.
 - **Funktionssuche:** Die Suchleiste bleibt beim Scrollen der Funktionspalette sichtbar.
-- **Arbeitsmodi:** Einfach zeigt die Grundbausteine mit verständlichen Namen. Fortgeschritten ergänzt die Funktionsbibliothek, Tabelle und Anschlussbeschriftungen. Erweitert schaltet zusätzlich Datums- und Suchfunktionen sowie Anschlussnummern und technische Block-IDs frei.
+- **Arbeitsmodi:** Die Modi beeinflussen Funktionsauswahl und Arbeitsbereich. Einfach zeigt Grundbausteine mit verständlichen Namen. Fortgeschritten ergänzt Funktionsbibliothek, Tabelle und Anschlussbeschriftungen. Erweitert schaltet Datums- und Suchfunktionen, Anschlussnummern und Block-IDs frei und bietet die Wahl zwischen Tabelle und Diagramm-CLI. Alle übrigen Werkzeuge bleiben in jedem Modus verfügbar.
 - **Bausteinhilfe:** Jeder Baustein in der Palette und jeder ausgewählte Diagrammblock bietet eine kurze Erklärung und ein passendes Formelbeispiel.
 - **Dialoge:** Hinweise, Bestätigungen und Texteingaben erscheinen in thematisch passenden In-App-Dialogen.
 - **Farbschemas:** Sechs Akzentfarben (Blau, Violett, Türkis, Grün, Orange und Rosé), jeweils in einer hellen und dunklen Variante.
@@ -77,6 +77,7 @@ Es gibt nichts zu installieren:
 ```
 .
 ├── index.html
+├── AI_DIAGRAM_CLI.md
 ├── img/
 │   ├── favicon.png
 │   └── logo.png
@@ -89,7 +90,7 @@ Es gibt nichts zu installieren:
 
 ## Bedienung
 
-Der Modus lässt sich jederzeit oben wechseln und wird im Browser gespeichert. Er verändert ausschließlich die Funktionsauswahl und die Verfügbarkeit der Tabelle: **Einfach** zeigt die gebräuchlichsten Funktionen, **Fortgeschritten** ergänzt die übrige Standardbibliothek und die aufklappbare Tabelle, **Erweitert** schaltet zusätzlich Datums- und Suchfunktionen frei. Import, Export, PDF, DIN-Design und alle weiteren Werkzeuge bleiben in jedem Modus sichtbar. Diagramm und Projekt bleiben beim Moduswechsel unverändert.
+Der Modus lässt sich jederzeit oben wechseln und wird im Browser gespeichert. Er verändert ausschließlich die Funktionsauswahl und die Verfügbarkeit des Arbeitsbereichs: **Einfach** zeigt die gebräuchlichsten Funktionen, **Fortgeschritten** ergänzt die übrige Standardbibliothek und die aufklappbare Tabelle, **Erweitert** schaltet zusätzlich Datums- und Suchfunktionen frei und bietet im Arbeitsbereich die Wahl zwischen Tabelle und CLI. Import, Export, PDF, DIN-Design und alle weiteren Werkzeuge bleiben in jedem Modus sichtbar. Diagramm und Projekt bleiben beim Moduswechsel unverändert.
 
 | Aktion | Bedienung |
 | --- | --- |
@@ -99,8 +100,11 @@ Der Modus lässt sich jederzeit oben wechseln und wird im Browser gespeichert. E
 | Löschen | `Entf` |
 | Rückgängig / Wiederholen | `Strg+Z` / `Strg+Y` |
 | Formel in der Tabelle | Zelle auswählen, in der Formelzeile mit `=` beginnen |
+| Diagramm mit CLI erstellen | Erweitert wählen, Arbeitsbereich öffnen, **CLI** auswählen; Befehlssyntax und Beispiele stehen in [AI_DIAGRAM_CLI.md](./AI_DIAGRAM_CLI.md) |
 
 Formelsyntax wie in der deutschen Calc-Version: Argumente werden mit `;` getrennt, das Dezimalzeichen ist `,`, Wahrheitswerte heißen `WAHR` und `FALSCH`.
+
+Die CLI verarbeitet ausschließlich dokumentierte Diagrammbefehle, keinen JavaScript-Code. Mehrere Befehle können zeilenweise als Skript ausgeführt werden; Änderungen sind rückgängig zu machen. Exportbefehle müssen am Skriptende stehen.
 
 ## Technik
 

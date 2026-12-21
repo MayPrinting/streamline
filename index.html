@@ -168,16 +168,30 @@
       </div>
     </div>
     <details id="sheetPanel" class="sheet" data-level="fortgeschritten">
-      <summary><span><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i> Tabelle &amp; Formeln</span><small>Werte eingeben und Zellbezüge im Diagramm verwenden</small></summary>
+      <summary><span id="sheetTitle"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i> Tabelle &amp; Formeln</span><small id="sheetDescription">Werte eingeben und Zellbezüge im Diagramm verwenden</small></summary>
       <div class="sheet-content">
-        <div class="fbar">
-          <label class="cell-ref"><span>Zelle</span><input id="ref" readonly aria-label="Zelle"></label>
-          <label class="formula-field"><span>Wert oder Formel</span><input id="fx" placeholder="z. B. =SUMME(A1:A3)" aria-label="Wert oder Formel"></label>
-          <button id="bCellRef"><i class="fa-solid fa-arrow-right-long" aria-hidden="true"></i> Zellbezug einfügen</button>
-          <button id="bCellGraph"><i class="fa-solid fa-arrow-right-long" aria-hidden="true"></i> Formel umwandeln</button>
-          <button id="bCellClear">Leeren</button>
+        <div class="sheet-views" data-level="erweitert" role="group" aria-label="Arbeitsbereich auswählen">
+          <button type="button" data-sheet-view="table" aria-pressed="true"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>Tabelle</button>
+          <button type="button" data-sheet-view="cli" aria-pressed="false"><i class="fa-solid fa-terminal" aria-hidden="true"></i>CLI</button>
         </div>
-        <div class="gridwrap"><table id="grid"></table></div>
+        <div id="sheetTable" class="sheet-view">
+          <div class="fbar">
+            <label class="cell-ref"><span>Zelle</span><input id="ref" readonly aria-label="Zelle"></label>
+            <label class="formula-field"><span>Wert oder Formel</span><input id="fx" placeholder="z. B. =SUMME(A1:A3)" aria-label="Wert oder Formel"></label>
+            <button id="bCellRef"><i class="fa-solid fa-arrow-right-long" aria-hidden="true"></i> Zellbezug einfügen</button>
+            <button id="bCellGraph"><i class="fa-solid fa-arrow-right-long" aria-hidden="true"></i> Formel umwandeln</button>
+            <button id="bCellClear">Leeren</button>
+          </div>
+          <div class="gridwrap"><table id="grid"></table></div>
+        </div>
+        <section id="sheetCli" class="sheet-view cli-view" data-level="erweitert" hidden aria-label="Diagramm-CLI">
+          <div class="cli-toolbar">
+            <span>Befehle für das aktive Diagramm · <a href="AI_DIAGRAM_CLI.md" target="_blank" rel="noopener">KI-Guideline</a></span>
+            <button id="bCliRun" type="button" class="primary"><i class="fa-solid fa-play" aria-hidden="true"></i>Ausführen</button>
+          </div>
+          <textarea id="cliInput" rows="4" spellcheck="false" aria-label="Diagramm-Befehle" placeholder="add eingabe input 12&#10;add summe fn SUMME&#10;connect eingabe summe&#10;add ergebnis output&#10;connect summe ergebnis"></textarea>
+          <pre id="cliOutput" class="cli-output" role="log" aria-live="polite">Eine Zeile pro Befehl. Strg+Enter führt das Skript aus.</pre>
+        </section>
       </div>
     </details>
   </main>

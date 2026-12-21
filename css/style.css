@@ -334,7 +334,7 @@ body.hide-insp .inspector-heading { justify-content: center; }
 .node[data-t] .nin { border-color: var(--t, var(--line)); }
 .port { position: absolute; z-index: 3; left: -7px; width: 13px; height: 13px; border: 2px solid var(--mut); border-radius: 50%; background: var(--panel); user-select: none; -webkit-user-select: none; }
 .port.out { right: auto; border-color: var(--acc); background: var(--acc); cursor: crosshair; }
-.pl2 { position: absolute; top: -20px; z-index: 2; overflow: hidden; transform: translateX(-50%); color: var(--mut); font-size: 10px; text-align: center; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+.pl2 { position: absolute; top: -20px; z-index: 2; max-width: 90px; overflow: hidden; transform: translateX(-50%); color: var(--mut); font-size: 10px; text-align: center; text-overflow: ellipsis; white-space: nowrap; cursor: help; }
 body[data-mode="erweitert"] .pl2 { font-family: ui-monospace, Menlo, monospace; }
 .node-id { flex: 0 0 auto; max-width: 46%; margin-left: 5px; overflow: hidden; color: var(--mut); font: 9px/1 ui-monospace, Menlo, monospace; text-overflow: ellipsis; white-space: nowrap; }
 body[data-mode="fortgeschritten"] .node.fn-node .row.plabel,
@@ -438,6 +438,18 @@ body[data-mode="erweitert"] .node.fn-node .row.plabel { visibility: hidden; }
 .sheet > summary > span i { color: var(--acc); }
 .sheet > summary small { overflow: hidden; color: var(--mut); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .sheet-content { display: flex; flex-direction: column; height: min(36vh, 310px); min-height: 160px; border-top: 1px solid var(--line); }
+.sheet-views { display: flex; flex: 0 0 auto; gap: 5px; padding: 7px 10px 0; }
+.sheet-views button { min-height: 28px; padding: 4px 9px; border-color: transparent; background: transparent; color: var(--mut); font-size: 11px; }
+.sheet-views button[aria-pressed="true"] { border-color: var(--line); background: var(--bg); color: var(--tx); }
+.sheet-view { flex: 1 1 0; min-height: 0; }
+#sheetTable { display: flex; flex-direction: column; }
+.cli-view { display: flex; flex-direction: column; gap: 7px; padding: 7px 10px 10px; }
+.cli-toolbar { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 8px; color: var(--mut); font-size: 11px; }
+.cli-toolbar a { color: var(--acc); }
+.cli-toolbar button { min-height: 30px; padding: 4px 9px; font-size: 11px; }
+#cliInput { flex: 1 1 auto; min-height: 76px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.45; }
+.cli-output { flex: 0 1 72px; min-height: 32px; max-height: 96px; margin: 0; padding: 6px 8px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--mut); font: 11px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; }
+.cli-output[data-state="error"] { color: var(--err); }
 .fbar { display: flex; flex: 0 0 auto; align-items: end; gap: 8px; padding: 9px 12px; }
 .fbar label { display: grid; gap: 3px; }
 .cell-ref { flex: 0 0 92px; }
@@ -498,7 +510,9 @@ body.din .edge.sel { stroke: var(--acc); stroke-width: 3; }
 .node.din .dtxt { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 22px; pointer-events: none; text-align: center; line-height: 1.2; }
 .node.din .nin { width: 100%; height: 18px; margin: 2px 0 0; border: 0; border-bottom: 1px solid var(--din-line); border-radius: 0; background: none; color: var(--din-line); pointer-events: auto; text-align: center; }
 .node.din .port { pointer-events: auto; }
-.node.din .cmt { position: absolute; top: 50%; left: 100%; max-width: 140px; margin-left: 14px; padding-left: 6px; overflow: hidden; transform: translateY(-50%); border-left: 1.5px solid var(--mut); color: var(--mut); font-size: 11px; pointer-events: none; text-overflow: ellipsis; white-space: nowrap; }
+.node.din .pl { position: absolute; color: var(--tx); font-size: 10px; pointer-events: none; }
+.node.din .cmt { position: absolute; z-index: 4; top: 50%; left: 100%; max-width: 140px; margin-left: 14px; padding-left: 6px; overflow: hidden; transform: translateY(-50%); border-left: 1.5px solid var(--mut); color: var(--mut); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; cursor: help; pointer-events: auto; }
+.node.din .cmt[data-side="left"] { right: 100%; left: auto; margin-right: 14px; margin-left: 0; padding-right: 6px; padding-left: 0; border-right: 1.5px solid var(--mut); border-left: 0; text-align: right; }
 .node.din .cmt:empty { display: none; }
 .dot circle { fill: var(--t, var(--acc)); stroke: var(--panel); stroke-width: 1.5; }
 .dot text { fill: var(--tx); font-size: 11px; font-weight: 600; paint-order: stroke; stroke: var(--panel); stroke-width: 3px; stroke-linejoin: round; }

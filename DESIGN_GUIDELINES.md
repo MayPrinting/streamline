@@ -15,7 +15,7 @@ Diese Richtlinien halten Streamlines Oberfläche klar, konsistent und zugänglic
 - Bedienelemente sollen verständlich beschriftet sein und einen klar erkennbaren Hover-, Aktiv- und Tastaturfokuszustand haben.
 - Verwende native, semantische HTML-Elemente und sinnvolle ARIA-Beschriftungen, wo native Semantik nicht ausreicht.
 - Animationen unterstützen Orientierung und Rückmeldung; respektiere `prefers-reduced-motion`.
-- Die Modi **Einfach**, **Fortgeschritten** und **Erweitert** verändern ausschließlich die Funktionsauswahl und die Verfügbarkeit der Tabelle. Andere Werkzeuge und das aktuelle Diagramm bleiben unverändert.
+- Die Modi **Einfach**, **Fortgeschritten** und **Erweitert** verändern ausschließlich die Funktionsauswahl und den Arbeitsbereich. Im Erweitert-Modus kann im ausklappbaren Arbeitsbereich zwischen Tabelle und Diagramm-CLI gewechselt werden. Andere Werkzeuge und das aktuelle Diagramm bleiben unverändert.
 - Die Funktionssuche bleibt beim Scrollen der Bausteinpalette sichtbar.
 
 ## Diagramm und Layout

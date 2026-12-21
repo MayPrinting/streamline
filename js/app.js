@@ -16,7 +16,7 @@
   const MODE_INFO = {
     einfach: 'Grundbausteine mit verständlichen Namen und wenig technischen Details.',
     fortgeschritten: 'Mehr Funktionen, benannte Anschlüsse und die Tabelle.',
-    erweitert: 'Alle Funktionen mit Anschlussnummern und technischen Block-IDs.',
+    erweitert: 'Alle Funktionen einschließlich Datum und Suche, Anschlussnummern und technischen Block-IDs; Tabelle oder Diagramm-CLI.',
   };
   const MODE_OFFSETS = {
     einfach: '0%',
@@ -140,7 +140,7 @@
   let S = fresh(), sel = null, LAST = {}, CC = {}, depth = 0, drag = null, dragSpec = null, fitAfterAutoTidy = false;
   let undo = [], redo = [], typing = false, saveT = 0, SC = 'A1', fnSig = '', currentProjectId = uid();
   const hidden = new Set(), ptrs = new Map(), testValues = {};
-  let showVals = true, RUN = null;
+  let showVals = true, RUN = null, sheetView = 'table';
   const getMode = () => document.body.dataset.mode || 'einfach';
   const cur = () => S.tabs.find((t) => t.id === S.active) || S.tabs[0];
   const byId = (t, id) => t.nodes.find((n) => n.id === id);
@@ -207,7 +207,7 @@
         ['Werte und Tempo', 'Blende Werte auf Verbindungen ein oder aus und stelle die Geschwindigkeit ein.'],
       ]],
       ['Funktionen', [
-        ['Arbeitsmodus', 'Einfach nutzt verständliche Bausteinnamen; Fortgeschritten ergänzt Funktionspalette und Tabelle; Erweitert zeigt zusätzlich Anschlussnummern und Block-IDs.'],
+        ['Arbeitsmodus', 'Einfach nutzt verständliche Bausteinnamen; Fortgeschritten ergänzt Funktionspalette und Tabelle; Erweitert zeigt zusätzlich Datums- und Suchfunktionen, Anschlussnummern und Block-IDs und bietet die Wahl zwischen Tabelle und Diagramm-CLI.'],
         ['Eigene Funktion', 'Lege eine Funktion mit Eingabeparametern und genau einer Ausgabe an.'],
         ['INTEGRAL', 'Berechnet Integrale aus einem Funktionsterm oder aus Messwerten eines Tabellenbereichs.'],
       ]],
@@ -529,7 +529,7 @@
     const gap = count > 1
       ? Math.min(...Array.from({ length: count - 1 }, (_, i) => inPt(t, n, i + 1)[0] - inPt(t, n, i)[0]))
       : sw(n);
-    return Math.max(12, Math.floor(gap) - 8);
+    return Math.max(1, Math.floor(gap) - 6);
   };
   const rc = (t, n) => [n.x, n.y, n.x + sw(n), n.y + sh(t, n)];
   const hasOverlaps = (t) => t.nodes.some((a, i) => {
@@ -1171,6 +1171,7 @@
   function setMode(mode, persist = true) {
     if (!Object.hasOwn(MODE_INFO, mode)) mode = 'einfach';
     document.body.dataset.mode = mode;
+    if (mode !== 'erweitert' && sheetView === 'cli') setSheetView('table');
     document.querySelectorAll('.mode-switch [data-mode]').forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
     });
@@ -1195,6 +1196,19 @@
       try { localStorage.setItem(MODE_LS, mode); }
       catch (error) { say('Der Arbeitsmodus konnte nicht gespeichert werden: ' + error.message); }
     }
+  }
+  function setSheetView(view) {
+    sheetView = view === 'cli' ? 'cli' : 'table';
+    const isCli = sheetView === 'cli';
+    $('sheetTable').hidden = isCli;
+    $('sheetCli').hidden = !isCli;
+    $('sheetTitle').innerHTML = isCli
+      ? '<i class="fa-solid fa-terminal" aria-hidden="true"></i> Diagramm-CLI'
+      : '<i class="fa-solid fa-table-cells-large" aria-hidden="true"></i> Tabelle &amp; Formeln';
+    $('sheetDescription').textContent = isCli ? 'Befehle zum Bearbeiten und Exportieren des Diagramms' : 'Werte eingeben und Zellbezüge im Diagramm verwenden';
+    document.querySelectorAll('[data-sheet-view]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.sheetView === sheetView));
+    });
   }
   function tabs() {
     $('tabs').innerHTML = S.tabs.map((t) => `<button class="tab${t.id === S.active ? ' on' : ''}" data-id="${t.id}">${esc(t.id === 'main' ? t.name : 'ƒ ' + t.name)}${t.id === 'main' ? '' : '<span class="x" data-x="1">×</span>'}</button>`).join('')
@@ -1229,9 +1243,8 @@
         const lb = n.type === 'fn' ? plabel(f, n, i) : n.type === 'output' ? 'Ergebnis' : 'Wert';
         const [px] = inPt(t, n, i);
         ports += `<i class="port in" data-i="${i}" style="left:${px - n.x - 7}px;top:-7px"></i>`;
-        const label = getMode() === 'erweitert' || np > 3 ? String(i + 1) : lb;
         const labelWidth = portLabelWidth(t, n, np);
-        ports += `<span class="pl2" data-i="${i}" title="${esc(lb)}" style="left:${px - n.x}px;max-width:${labelWidth}px">${esc(label)}</span>`;
+        if (n.type === 'fn') ports += `<span class="pl2" data-level="fortgeschritten" data-i="${i}" title="${esc(lb)}" style="left:${px - n.x}px;max-width:${labelWidth}px">${esc(lb)}</span>`;
       }
       rows += '<div class="row nval"></div>';
     }
@@ -1303,6 +1316,41 @@
       bridge.setAttribute('d', `M${best.anchor.x} ${best.anchor.y}L${best.x} ${best.y}`);
     });
   }
+  function positionDinComments(t) {
+    if (!din()) return;
+    const gap = 14, maxWidth = 140, minWidth = 24, noteHeight = 18, placed = [];
+    const nodes = t.nodes.slice().sort((a, b) => a.y - b.y || a.x - b.x);
+    const verticalOverlap = (a, top, bottom) => a.y < bottom && a.y + sh(t, a) > top;
+    nodes.forEach((n) => {
+      const el = W.querySelector(`.node[data-id="${n.id}"]`), note = el && el.querySelector('.cmt');
+      if (!note || !note.textContent) return;
+      const top = n.y + sh(t, n) / 2 - noteHeight / 2, bottom = top + noteHeight, right = n.x + sw(n);
+      const blocks = nodes.filter((other) => other.id !== n.id && verticalOverlap(other, top, bottom));
+      const notes = placed.filter((other) => other.top < bottom && other.bottom > top);
+      const rightBlocked = blocks.some((other) => other.x < right && other.x + sw(other) > right)
+        || notes.some((other) => other.left < right && other.right > right);
+      const rightEdge = Math.min(...blocks.filter((other) => other.x >= right).map((other) => other.x),
+        ...notes.filter((other) => other.left >= right).map((other) => other.left), Infinity);
+      const rightWidth = rightBlocked ? 0 : Math.min(maxWidth, Math.max(0, rightEdge - right - gap));
+      const leftBlocked = blocks.some((other) => other.x < n.x && other.x + sw(other) > n.x)
+        || notes.some((other) => other.left < n.x && other.right > n.x);
+      const leftEdge = Math.max(0, ...blocks.filter((other) => other.x + sw(other) <= n.x).map((other) => other.x + sw(other)),
+        ...notes.filter((other) => other.right <= n.x).map((other) => other.right));
+      const leftWidth = leftBlocked ? 0 : Math.min(maxWidth, Math.max(0, n.x - leftEdge - gap));
+      const side = rightWidth >= leftWidth ? 'right' : 'left';
+      const width = side === 'right' ? rightWidth : leftWidth;
+      note.title = note.textContent;
+      if (width < minWidth) {
+        note.style.display = 'none';
+        return;
+      }
+      note.style.display = '';
+      note.style.maxWidth = `${width}px`;
+      note.dataset.side = side;
+      const noteLeft = side === 'right' ? right + gap : n.x - gap - width;
+      placed.push({ left: noteLeft, right: noteLeft + width, top, bottom });
+    });
+  }
   function refresh() {
     CC = {};
     const t = cur(), cx = { tab: t, args: null, order: inOrder(t), m: {}, busy: new Set() };
@@ -1323,6 +1371,7 @@
         if (value) value.textContent = condition ? (condition.e || fmt(condition.v)) : '';
       }
     });
+    positionDinComments(t);
     drawEdges();
     $('grid').querySelectorAll('td[data-a]').forEach((td) => {
       const a = td.dataset.a, raw = S.cells[a] ?? '';
@@ -1469,6 +1518,189 @@
     else t.edges = t.edges.filter((e) => e.id !== sel.id);
     sel = null; draw();
   }
+  const CLI_TYPES = {
+    input: 'input', eingabe: 'input', const: 'const', konstante: 'const',
+    output: 'output', ausgabe: 'output', split: 'split', verteiler: 'split',
+    cell: 'cell', zelle: 'cell', range: 'range', bereich: 'range',
+    fn: 'fn', function: 'fn', funktion: 'fn',
+  };
+  function cliTokens(source) {
+    const tokens = [];
+    let value = '', quoted = false, tokenQuoted = false, started = false, escaped = false;
+    for (const char of source) {
+      if (escaped) { value += char === 'n' ? '\n' : char; escaped = false; started = true; }
+      else if (quoted && char === '\\') escaped = true;
+      else if (char === '"') { quoted = !quoted; tokenQuoted = true; started = true; }
+      else if (!quoted && /\s/.test(char)) {
+        if (started) tokens.push({ value, quoted: tokenQuoted });
+        value = ''; tokenQuoted = false; started = false;
+      } else { value += char; started = true; }
+    }
+    if (escaped || quoted) fail('Nicht abgeschlossene Zeichenfolge');
+    if (started) tokens.push({ value, quoted: tokenQuoted });
+    return tokens;
+  }
+  function cliLiteral(token) { return token.quoted ? JSON.stringify(token.value) : token.value; }
+  function runCli() {
+    const report = [];
+    const write = (lines, state = 'ok') => {
+      $('cliOutput').textContent = lines.join('\n') || 'Keine Befehle ausgeführt.';
+      $('cliOutput').dataset.state = state;
+    };
+    const commands = $('cliInput').value.split(/\r?\n/).map((text, index) => ({ text: text.trim(), line: index + 1 }))
+      .filter((entry) => entry.text && !entry.text.startsWith('#'));
+    if (!commands.length) return write(['Kein Befehl eingegeben.'], 'error');
+
+    const t = cur();
+    const model = { nodes: JSON.parse(JSON.stringify(t.nodes)), edges: JSON.parse(JSON.stringify(t.edges)) };
+    const aliases = new Map();
+    let duplicateAlias = '';
+    model.nodes.forEach((node) => {
+      if (!node.cliId) return;
+      const key = node.cliId.toLowerCase();
+      if (aliases.has(key)) duplicateAlias = node.cliId;
+      else aliases.set(key, node.id);
+    });
+    if (duplicateAlias) return write([`Mehrfach verwendete CLI-Kennung: ${duplicateAlias}`], 'error');
+    const ops = [];
+    let structuralChange = false, wantsTidy = false, wantsFit = false;
+    const resolve = (name) => {
+      const id = aliases.get(name.toLowerCase());
+      const node = id ? byId(model, id) : model.nodes.find((item) => item.id === name);
+      if (!node) fail(`Unbekannte Baustein-Kennung: ${name}`);
+      return node;
+    };
+    const nameKey = (name) => {
+      if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(name)) fail(`Ungültige Kennung "${name}" (erlaubt: Buchstaben, Ziffern, _ und -)`);
+      return name.toLowerCase();
+    };
+    try {
+      commands.forEach(({ text, line }, commandIndex) => {
+        try {
+          const args = cliTokens(text), command = args[0].value.toLowerCase();
+          if (command === 'help') {
+            if (args.length !== 1) fail('Syntax: help');
+            report.push('add <id> input|const|output|split [wert] | add <id> fn <FUNKTION>');
+            report.push('add <id> cell|range <bezug> | connect <quelle> <ziel> [eingang 1-basiert]');
+            report.push('set <id> value|ref <wert> | delete <id> | list | tidy | fit | export svg|png|pdf|project');
+            report.push('Textwerte in doppelte Anführungszeichen setzen; # am Zeilenanfang startet einen Kommentar.');
+            return;
+          }
+          if (command === 'list') {
+            if (args.length !== 1) fail('Syntax: list');
+            report.push(...model.nodes.map((node) => `${node.cliId ? `${node.cliId} (${node.id})` : node.id}: ${node.type === 'fn' ? node.fn : node.type}`));
+            if (!model.nodes.length) report.push('Das Diagramm ist leer.');
+            return;
+          }
+          if (command === 'add') {
+            if (args.length < 3 || args.length > 4) fail('Syntax: add <id> <typ> [funktion|wert|bezug]');
+            const alias = args[1].value, key = nameKey(alias), type = CLI_TYPES[args[2].value.toLowerCase()];
+            if (!type) fail(`Unbekannter Bausteintyp: ${args[2].value}`);
+            if (aliases.has(key)) fail(`Kennung bereits vergeben: ${alias}`);
+            const n = { id: uid(), type, x: 40 + (model.nodes.length % 4) * 220, y: 40 + Math.floor(model.nodes.length / 4) * 112, cliId: alias };
+            if (type === 'fn') {
+              if (args.length !== 4) fail('Syntax: add <id> fn <FUNKTION>');
+              n.fn = args[3].value.toUpperCase();
+              if (!FN[n.fn]) fail(`Unbekannte Funktion: ${args[3].value}`);
+            } else if (type === 'input' || type === 'const') {
+              if (args.length === 4) n.val = cliLiteral(args[3]);
+              else n.val = '0';
+            } else if (type === 'cell' || type === 'range') {
+              if (args.length !== 4) fail(`Syntax: add <id> ${type} <bezug>`);
+              n.ref = args[3].value.toUpperCase();
+              if (!/^\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?$/.test(n.ref) || (type === 'cell' && n.ref.includes(':'))) fail(`Ungültiger Zellbezug: ${n.ref}`);
+            } else if (args.length !== 3) fail(`Für ${args[2].value} wird kein Zusatzwert verwendet.`);
+            model.nodes.push(n); aliases.set(key, n.id);
+            ops.push({ kind: 'add', node: n });
+            structuralChange = true;
+            report.push(`Baustein ${alias} hinzugefügt.`);
+            return;
+          }
+          if (command === 'connect') {
+            if (args.length < 3 || args.length > 4) fail('Syntax: connect <quelle> <ziel> [eingang 1-basiert]');
+            const from = resolve(args[1].value), to = resolve(args[2].value);
+            if (from.type === 'output') fail('Ein Ausgabe-Baustein kann keine Verbindung starten.');
+            const port = args.length === 4 ? Number(args[3].value) - 1 : 0;
+            if (!Number.isInteger(port) || port < 0 || port >= portN(model, to)) fail(`Ungültiger Eingang ${args[3] ? args[3].value : '1'} für ${args[2].value}.`);
+            model.edges = model.edges.filter((edge) => !(edge.to === to.id && edge.port === port));
+            model.edges.push({ id: uid(), from: from.id, to: to.id, port });
+            ops.push({ kind: 'connect', from: from.id, to: to.id, port });
+            structuralChange = true;
+            report.push(`${args[1].value} mit ${args[2].value}, Eingang ${port + 1}, verbunden.`);
+            return;
+          }
+          if (command === 'set') {
+            if (args.length !== 4) fail('Syntax: set <id> value|ref <wert>');
+            const node = resolve(args[1].value), field = args[2].value.toLowerCase();
+            if (field === 'value' && ['input', 'const'].includes(node.type)) node.val = cliLiteral(args[3]);
+            else if (field === 'ref' && ['cell', 'range'].includes(node.type)) {
+              node.ref = args[3].value.toUpperCase();
+              if (!/^\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?$/.test(node.ref) || (node.type === 'cell' && node.ref.includes(':'))) fail(`Ungültiger Zellbezug: ${node.ref}`);
+            } else fail(`"${field}" passt nicht zum Baustein ${args[1].value}.`);
+            ops.push({ kind: 'set', id: node.id, field, value: field === 'value' ? cliLiteral(args[3]) : node.ref });
+            report.push(`${args[1].value} aktualisiert.`);
+            return;
+          }
+          if (command === 'delete') {
+            if (args.length !== 2) fail('Syntax: delete <id>');
+            const node = resolve(args[1].value);
+            model.nodes = model.nodes.filter((item) => item.id !== node.id);
+            model.edges = model.edges.filter((edge) => edge.from !== node.id && edge.to !== node.id);
+            if (node.cliId) aliases.delete(node.cliId.toLowerCase());
+            ops.push({ kind: 'delete', id: node.id });
+            structuralChange = true;
+            report.push(`Baustein ${args[1].value} gelöscht.`);
+            return;
+          }
+          if (command === 'tidy' || command === 'fit') {
+            if (args.length !== 1) fail(`Syntax: ${command}`);
+            if (command === 'tidy') wantsTidy = true; else wantsFit = true;
+            report.push(command === 'tidy' ? 'Diagramm wird angeordnet.' : 'Diagramm wird eingepasst.');
+            return;
+          }
+          if (command === 'export') {
+            if (args.length !== 2 || !['svg', 'png', 'pdf', 'project'].includes(args[1].value.toLowerCase())) fail('Syntax: export svg|png|pdf|project');
+            if (commandIndex !== commands.length - 1) fail('Der Exportbefehl muss am Ende des Skripts stehen.');
+            ops.push({ kind: 'export', format: args[1].value.toLowerCase() });
+            report.push(`Export ${args[1].value.toUpperCase()} wird gestartet.`);
+            return;
+          }
+          fail(`Unbekannter Befehl: ${args[0].value}`);
+        } catch (error) {
+          fail(`Zeile ${line}: ${error.message}`);
+        }
+      });
+    } catch (error) {
+      return write([error.message], 'error');
+    }
+
+    const changed = ops.some((op) => ['add', 'connect', 'set', 'delete'].includes(op.kind)) || wantsTidy || structuralChange;
+    if (changed) {
+      push();
+      ops.forEach((op) => {
+        if (op.kind === 'add') t.nodes.push(op.node);
+        else if (op.kind === 'connect') t.edges = t.edges.filter((edge) => !(edge.to === op.to && edge.port === op.port)).concat({ id: uid(), from: op.from, to: op.to, port: op.port });
+        else if (op.kind === 'set') byId(t, op.id)[op.field === 'value' ? 'val' : 'ref'] = op.value;
+        else if (op.kind === 'delete') {
+          t.nodes = t.nodes.filter((node) => node.id !== op.id);
+          t.edges = t.edges.filter((edge) => edge.from !== op.id && edge.to !== op.id);
+          if (sel && sel.k === 'n' && sel.id === op.id) sel = null;
+        }
+      });
+      if (structuralChange || wantsTidy) {
+        if (din()) dinFix(t);
+        tidy(t);
+      }
+      draw(); save();
+    }
+    if (wantsFit) fit();
+    ops.filter((op) => op.kind === 'export').forEach((op) => {
+      if (op.format === 'svg' || op.format === 'png') exportImage(op.format);
+      else if (op.format === 'pdf') exportPdf();
+      else $('bSave').click();
+    });
+    write(report);
+  }
   function validName(raw, excludedTabId = null) {
     const n = raw.trim().toUpperCase().replace(/\s+/g, '_');
     if (!/^[A-ZÄÖÜ_][A-ZÄÖÜ0-9_.]*$/.test(n) || /^[A-Z]+\d+$/.test(n)) return say('Ungültiger Funktionsname'), null;
@@ -1606,6 +1838,15 @@
     const button = e.target.closest('[data-mode]');
     if (button) setMode(button.dataset.mode);
   });
+  document.querySelector('.sheet-views').addEventListener('click', (e) => {
+    const button = e.target.closest('[data-sheet-view]');
+    if (button) setSheetView(button.dataset.sheetView);
+  });
+  $('bCliRun').onclick = runCli;
+  $('cliInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runCli(); }
+  });
+  setSheetView(sheetView);
   $('bTryExample').onclick = () => example(0);
 
   EG.addEventListener('pointerdown', (e) => {
