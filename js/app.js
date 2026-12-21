@@ -511,6 +511,7 @@
   /* ---------- Normdesign (DIN 66001) ---------- */
   const din = () => S.style === 'din';
   const DW = 176, DH = 72, DG = 8, DV = 56, DNOTE = 184; // Sinnbildgröße, Raster, Abstand für Randnotizen
+  const dinDiamondPoints = (x, y, w, h) => [[x + w / 2, y + 1], [x + w - 1, y + h / 2], [x + w / 2, y + h - 1], [x + 1, y + h / 2]];
   const baseNodeWidth = (n) => din() ? (n.type === 'split' ? 40 : DW)
     : n.type === 'fn' ? n.fn === 'WENN' ? 240 : NORMAL_FN_WIDTH : NW;
   const baseNodeHeight = (t, n) => din() ? (n.type === 'split' ? 40 : DH) : hgt(t, n);
@@ -639,7 +640,17 @@
       const score = routeScore(t, points, a, b, reserved);
       if (score < bestScore) { best = points; bestScore = score; }
     });
-    return best || [[x1, y1], [x2, y2]];
+    const orthogonal = best && best.length > 1
+      && best[0][0] === x1 && best[0][1] === y1
+      && best[best.length - 1][0] === x2 && best[best.length - 1][1] === y2
+      && best.slice(1).every((point, i) => point[0] === best[i][0] || point[1] === best[i][1])
+      && best[best.length - 2][0] === x2 && best[best.length - 2][1] !== y2;
+    if (orthogonal) return best;
+    const approachDirection = y2 >= y1 ? 1 : -1;
+    const approachY = y2 - approachDirection * (Math.min(g, Math.abs(y2 - y1) / 2) || g);
+    if (x1 === x2 && y1 === y2) return [[x1, y1], [x1 + g, y1], [x1 + g, y1 - g], [x2, y2 - g], [x2, y2]];
+    if (x1 === x2) return [[x1, y1], [x2, y2]];
+    return [[x1, y1], [x1, approachY], [x2, approachY], [x2, y2]];
   };
   function routeAll(t) {
     const routes = new Map(), reserved = [];
@@ -742,6 +753,7 @@
     const w = sw(n), h = sh(t, n), np = portN(t, n), f = n.type === 'fn' ? FN[n.fn] : null, k = 'fill="#fff" stroke="#000" stroke-width="1.5"';
     let s;
     if (n.type === 'split') s = `<circle cx="${w / 2}" cy="${h / 2}" r="${Math.min(w, h) / 2 - 1}" ${k}/>`;
+    else if (n.type === 'fn' && n.fn === 'WENN') s = `<polygon points="${dinDiamondPoints(0, 0, w, h).map(([x, y]) => `${x},${y}`).join(' ')}" ${k}/>`;
     else if (n.type === 'fn') s = `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" ${k}/>` + (f && f.cat === CF ? `<path d="M10 1V${h - 1}M${w - 10} 1V${h - 1}" ${k}/>` : '');
     else s = `<polygon points="14,1 ${w - 1},1 ${w - 14},${h - 1} 1,${h - 1}" ${k}/>`;
     const fld = n.type === 'input' || n.type === 'const' ? 'val' : n.type === 'cell' || n.type === 'range' ? 'ref' : '';
@@ -807,6 +819,7 @@
       const w = sw(n), h = sh(t, n), P = (a) => a.map(([x, y]) => m(n.x + x, n.y + y));
       o.push('1 g');
       if (D && n.type === 'split') circ(...m(n.x + 20, n.y + 20), 19 * s);
+      else if (D && n.type === 'fn' && n.fn === 'WENN') path(P(dinDiamondPoints(0, 0, w, h)), 1, 'B');
       else if (D && n.type !== 'fn') path(P([[14, 0], [w, 0], [w - 14, h], [0, h]]), 1, 'B');
       else {
         path(P([[0, 0], [w, 0], [w, h], [0, h]]), 1, 'B');
@@ -913,7 +926,10 @@
         return;
       }
       if (D) {
-        if (n.type === 'fn') {
+        if (n.type === 'fn' && n.fn === 'WENN') {
+          const points = dinDiamondPoints(x, y, w, h).map(([px, py]) => `${px},${py}`).join(' ');
+          blocks += `<polygon points="${points}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
+        } else if (n.type === 'fn') {
           blocks += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
           if (FN[n.fn]?.cat === CF) blocks += `<path d="M${x + 10} ${y}v${h}M${x + w - 10} ${y}v${h}" fill="none" stroke="${stroke}" stroke-width="1.5"/>`;
         } else blocks += `<polygon points="${x + 14},${y} ${x + w},${y} ${x + w - 14},${y + h} ${x},${y + h}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
@@ -1939,7 +1955,9 @@
       drawEdges();
     } else {
       const a = byId(cur(), drag.id), [x, y] = toWorld(e.clientX, e.clientY), [x1, y1] = outPt(cur(), a), d = Math.max(40, Math.abs(y - y1) / 2);
-      drawEdges(`<path class="edge tmp" d="M${x1} ${y1}C${x1} ${y1 + d},${x} ${y - d},${x} ${y}"/>`);
+      const points = din() ? compactRoute([[x1, y1], [x1, y], [x, y]]) : null;
+      const path = points ? `M${points.map((point) => point.join(' ')).join('L')}` : `M${x1} ${y1}C${x1} ${y1 + d},${x} ${y - d},${x} ${y}`;
+      drawEdges(`<path class="edge tmp" d="${path}"/>`);
     }
   });
   window.addEventListener('pointercancel', (e) => {
