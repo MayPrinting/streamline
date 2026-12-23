@@ -1231,7 +1231,7 @@
       + '<button class="tab add" id="tAdd" data-level="fortgeschritten"><i class="fa-solid fa-plus" aria-hidden="true"></i> Funktion</button>';
   }
   const plabel = (f, n, i) => (f && f.params ? f.params[i]
-    : n.fn === 'WENN' ? ['Bedingung', 'dann', 'sonst'][i]
+    : n.fn === 'WENN' ? ['Bedingung', 'Wahr', 'Falsch'][i]
       : /^(AUF|AB)?RUNDEN$/.test(n.fn) ? ['Zahl', 'Stellen'][i]
         : f && f.max === 1 ? 'Wert'
           : f && f.max === 2 ? `Wert ${i + 1}`
@@ -1260,18 +1260,12 @@
         const [px] = inPt(t, n, i);
         ports += `<i class="port in" data-i="${i}" style="left:${px - n.x - 7}px;top:-7px"></i>`;
         const labelWidth = portLabelWidth(t, n, np);
-        if (n.type === 'fn' && getMode() === 'einfach') {
-          const simpleLabel = np > 1 ? `Eingang ${i + 1}` : 'Eingang';
-          ports += `<span class="pl2" data-i="${i}" title="${simpleLabel}" style="left:${px - n.x}px;max-width:${labelWidth}px">${simpleLabel}</span>`;
-        } else if (n.type === 'fn') ports += `<span class="pl2" data-level="fortgeschritten" data-i="${i}" title="${esc(lb)}" style="left:${px - n.x}px;max-width:${labelWidth}px">${esc(lb)}</span>`;
-        else if (n.type === 'output' && getMode() === 'einfach') ports += `<span class="pl2" data-i="${i}" title="Eingang" style="left:${px - n.x}px;max-width:${labelWidth}px">Eingang</span>`;
+        if (n.type === 'fn') ports += `<span class="pl2"${getMode() === 'einfach' ? '' : ' data-level="fortgeschritten"'} data-i="${i}" title="${esc(lb)}" style="left:${px - n.x}px;max-width:${labelWidth}px">${esc(lb)}</span>`;
+        else if (n.type === 'output' && getMode() === 'einfach') ports += `<span class="pl2" data-i="${i}" title="${esc(lb)}" style="left:${px - n.x}px;max-width:${labelWidth}px">${esc(lb)}</span>`;
       }
       rows += '<div class="row nval"></div>';
     }
-    if (n.type !== 'output') {
-      ports += `<i class="port out" style="left:${sw(n) / 2 - 7}px;top:${sh(t, n) - 7}px"></i>`;
-      if (getMode() === 'einfach') ports += '<span class="pl2 pl-out">Ausgang</span>';
-    }
+    if (n.type !== 'output') ports += `<i class="port out" style="left:${sw(n) / 2 - 7}px;top:${sh(t, n) - 7}px"></i>`;
     const switchHtml = n.type === 'fn' && n.fn === 'WENN' && getMode() !== 'einfach' ? wsw(sw(n), sh(t, n)) : '';
     const classes = ['node', n.type === 'fn' ? 'fn-node' : '', n.type === 'input' || n.type === 'const' ? 'value-node' : '', n.fn === 'WENN' ? 'if-node' : '', switchHtml ? 'has-switch' : '', n.collapsed ? 'collapsed' : ''].filter(Boolean).join(' ');
     const nodeId = getMode() === 'erweitert' ? `<span class="node-id">${esc(n.id)}</span>` : '';
@@ -1280,7 +1274,7 @@
   }
   function positionNodePorts(t, n, el) {
     const labelWidth = portLabelWidth(t, n);
-    el.querySelectorAll('.port.in, .pl2:not(.pl-out)').forEach((port) => {
+    el.querySelectorAll('.port.in, .pl2').forEach((port) => {
       const [x] = inPt(t, n, +port.dataset.i);
       port.style.left = `${x - n.x - (port.classList.contains('port') ? 7 : 0)}px`;
       if (port.classList.contains('pl2')) port.style.maxWidth = `${labelWidth}px`;

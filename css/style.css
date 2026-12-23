@@ -335,7 +335,6 @@ body.hide-insp .inspector-heading { justify-content: center; }
 .port { position: absolute; z-index: 3; left: -7px; width: 13px; height: 13px; border: 2px solid var(--mut); border-radius: 50%; background: var(--panel); user-select: none; -webkit-user-select: none; }
 .port.out { right: auto; border-color: var(--acc); background: var(--acc); cursor: crosshair; }
 .pl2 { position: absolute; top: -20px; z-index: 2; max-width: 90px; overflow: hidden; transform: translateX(-50%); color: var(--mut); font-size: 10px; text-align: center; text-overflow: ellipsis; white-space: nowrap; cursor: help; }
-.pl2.pl-out { top: calc(100% + 4px); left: 50%; }
 body[data-mode="erweitert"] .pl2 { font-family: ui-monospace, Menlo, monospace; }
 .node-id { flex: 0 0 auto; max-width: 46%; margin-left: 5px; overflow: hidden; color: var(--mut); font: 9px/1 ui-monospace, Menlo, monospace; text-overflow: ellipsis; white-space: nowrap; }
 body[data-mode="fortgeschritten"] .node.fn-node .row.plabel,
